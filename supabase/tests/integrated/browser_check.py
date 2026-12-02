@@ -136,7 +136,8 @@ async def main():
             await page.set_viewport_size({"width": 390, "height": 844})
             await sign_in(page, "t_unit_gsr", "Pw-t_unit_gsr-1!")
             await expect(page.get_by_role("article", name="University workspace")).to_be_visible()
-            await expect(page.get_by_label("Unit dashboards")).to_contain_text("GSR")
+            await expect(page.get_by_role("article", name="University workspace").get_by_text("GSR Unit Dashboard")).to_be_visible()
+            await expect(page.get_by_text("SON Unit Dashboard")).to_have_count(0)
             overflow = await page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
             assert overflow <= 0, f"horizontal overflow of {overflow}px at 390px"
             ok("phone width: unit account sees its own unit only, no sideways scrolling")

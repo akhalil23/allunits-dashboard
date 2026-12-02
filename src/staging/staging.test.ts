@@ -6,7 +6,7 @@ import type { UserRole } from '@/hooks/use-user-role';
 import { destinationsFor, hubAddresses } from './destinations';
 import { grant, scopes } from './engine';
 import { initialState, PEOPLE, SYNTHETIC_PERIODS } from './synthetic';
-import { periodProblems, publishedPeriods, scopedPeriod, summarize, type PublishedPeriod } from './healthcare-feed';
+import { periodChanges, periodProblems, publishedPeriods, scopedPeriod, summarize, type PublishedPeriod } from './healthcare-feed';
 
 describe('gateway navigation equals today\'s page guard for every existing kind of account', () => {
   const s = initialState();
@@ -52,6 +52,19 @@ describe('Healthcare published-period interface (provisional, synthetic)', () =>
     expect(scopedPeriod(p, [])).toBeNull(); expect(scopedPeriod(p, [{ scopeType: 'unit', scopeId: 'GSR' }])).toBeNull();
     const s = initialState(); expect(scopedPeriod(p, scopes(s, 'gsr', 'healthcare.data.read'))).toBeNull();
     expect(scopedPeriod(p, scopes(s, 'samir', 'healthcare.data.read'))).toBe(p);
+  });
+  it('changes between two periods list only what differs, and nothing from a goal the caller may not see', () => {
+    const [, q2, q3] = SYNTHETIC_PERIODS;
+    expect(periodChanges(q3, q3)).toEqual([]);
+    const all = periodChanges(q2, q3);
+    expect(all.length).toBeGreaterThan(0);
+    const flat = (p: PublishedPeriod) => new Map(p.goals.flatMap((g) => g.actions.flatMap((a) => a.steps.map((s) => [s.code, s] as const))));
+    for (const c of all.filter((x) => x.kind === 'status')) { expect(flat(q2).get(c.step)!.status).toBe(c.from); expect(flat(q3).get(c.step)!.status).toBe(c.to); expect(c.from).not.toBe(c.to); }
+    const one = (p: PublishedPeriod) => scopedPeriod(p, [{ scopeType: 'hc_goal', scopeId: '3' }]) as PublishedPeriod;
+    const scoped = periodChanges(one(q2), one(q3));
+    expect(scoped.every((c) => c.goal === '3')).toBe(true); expect(scoped).toEqual(all.filter((c) => c.goal === '3'));
+    const gone = JSON.parse(JSON.stringify(q3)) as PublishedPeriod; const removed = gone.goals[0].actions[0].steps.pop()!;
+    expect(periodChanges(q3, gone)).toEqual([{ step: removed.code, title: removed.title, goal: gone.goals[0].code, kind: 'removed step', from: removed.status }]);
   });
   it('summaries are plain counts of what was published', () => {
     const m = summarize(SYNTHETIC_PERIODS[2]);

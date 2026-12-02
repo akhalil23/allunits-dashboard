@@ -34,9 +34,17 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] B+C: staging preview at `/staging` (gateway, Access Management Center) on synthetic data, preview hosts only
 - [x] D: provisional Healthcare published-period interface and Dashboard V3 design on synthetic data (`/staging/healthcare`)
 - [x] Deliverables in Files: sp-hub-2.0/accelerated (documents 1–7, evidence)
-- [ ] B: cut-over scripts moving the 52 database rules and 10 backend functions to capabilities, behind the before/after matrix (adapt `supabase/tests/authorization` to the current tree first)
+- [x] B: cut-over script 12 (database and report-file rules by capability, bridge for the existing account screen, exact rollback) and cut-over copies of 9 backend functions, behind the reconstructed 294-case matrix
 - [ ] B: pillar and Healthcare-goal enforcement on reader, reports, saved sessions; server-built advisor context; 5-minute report links; administrator-reset confirmation
-- [ ] B+C: wire gateway and Access Management Center to real sign-in and `access-admin` (isolated)
+- [ ] B: move the existing dashboard pages' own page guard and menus from the single role to server entitlements (last consumer before several grants can be switched on)
+- [x] B+C: gateway and Access Management Center work against real isolated sign-in and `access-admin` (harness only)
 - [ ] E: identity link table for SSO (design only until approved)
 - [ ] Waiting on the owner: seven role-bundle decisions (document 2 §5); safeguards authorization, date and sign-in settings; second administrators; SP Office lists; Healthcare decisions H1–H9
 
+
+## SP Hub 2.0 — Integrated candidate 2 (instructions of 2 Dec 18:51 UTC)
+- [x] Permanent regression suite `supabase/tests/integrated` (matrix, fixtures, expected results in the repository; rebuilt from nothing after a workspace reset)
+- [x] Published builds contain no staging code (`scripts/verify-production-bundle.sh`)
+- [x] Healthcare V3 design: goal filter and plain period-to-period changes (synthetic)
+- [x] Deliverables in Files: sp-hub-2.0/integrated-candidate
+- [ ] Waiting on the owner: seven role-bundle decisions; the two sign-in password settings and safeguards authorization; second administrators; SP Office lists; Healthcare H1–H9; 1 January sync checkpoint

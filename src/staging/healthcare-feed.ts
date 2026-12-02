@@ -85,3 +85,21 @@ export function summarize(p: PublishedPeriod) {
     budgetByYear: [...byYear.entries()].map(([year, amount]) => ({ year, amount })).sort((a, b) => a.year.localeCompare(b.year)),
   };
 }
+
+// What differs between two published periods, as published: no score, no weighting, only the facts that
+// changed. Both periods are first cut down to the caller's goals, so a change in a goal the caller may
+// not see is never listed.
+export interface PeriodChange { step: string; title: string; goal: string; kind: 'status' | 'blocker raised' | 'blocker cleared' | 'new step' | 'removed step'; from?: string; to?: string }
+export function periodChanges(previous: PublishedPeriod, current: PublishedPeriod): PeriodChange[] {
+  const flat = (p: PublishedPeriod) => new Map(p.goals.flatMap((g) => g.actions.flatMap((a) => a.steps.map((s) => [s.code, { goal: g.code, s }] as const))));
+  const a = flat(previous), b = flat(current), out: PeriodChange[] = [];
+  for (const [code, { goal, s }] of b) {
+    const old = a.get(code)?.s;
+    if (!old) { out.push({ step: code, title: s.title, goal, kind: 'new step', to: s.status }); continue; }
+    if (old.status !== s.status) out.push({ step: code, title: s.title, goal, kind: 'status', from: old.status, to: s.status });
+    if (!old.blocker && s.blocker) out.push({ step: code, title: s.title, goal, kind: 'blocker raised', to: s.blocker.category });
+    if (old.blocker && !s.blocker) out.push({ step: code, title: s.title, goal, kind: 'blocker cleared', from: old.blocker.category });
+  }
+  for (const [code, { goal, s }] of a) if (!b.has(code)) out.push({ step: code, title: s.title, goal, kind: 'removed step', from: s.status });
+  return out;
+}

@@ -2,6 +2,7 @@
 // Management Center whose every action is decided, applied and recorded by that backend. Loaded only when
 // the test harness starts the app with the isolated stack switched on; never part of a published build.
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { FlaskConical, Loader2 } from 'lucide-react';
 import lauLogo from '@/assets/lau-logo-white.png';
@@ -47,6 +48,7 @@ function SignIn({ onSession }: { onSession: (s: Session) => void }) {
 }
 
 export default function IsolatedProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   const [data, setData] = useState<{ state: AccessState; people: Person[]; passwordChangeRequired: boolean } | null>(null);
 
@@ -81,9 +83,9 @@ export default function IsolatedProvider({ children }: { children: ReactNode }) 
     return {
       mode: 'isolated', state: data.state, me: session.userId, people: data.people, nameOf, ops,
       reset: () => { void reload(session).then(() => toast('Reloaded from the isolated server')); },
-      signOut: () => { void signOut(session); setSession(null); setData(null); },
+      signOut: () => { void signOut(session); setSession(null); setData(null); navigate('/staging', { replace: true }); },
     };
-  }, [session, data, run, reload]);
+  }, [session, data, run, reload, navigate]);
 
   if (!session) return <SignIn onSession={setSession} />;
   if (!value) return <div className="dark min-h-screen bg-background text-foreground flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin" aria-label="Loading" /></div>;

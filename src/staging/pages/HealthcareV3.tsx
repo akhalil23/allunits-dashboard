@@ -1,9 +1,9 @@
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, CalendarCheck, Lock } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarCheck, Lock } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { scopes } from '../engine';
-import { publishedPeriods, scopedPeriod, summarize, type FeedStatus, type PublishedPeriod } from '../healthcare-feed';
+import { periodChanges, publishedPeriods, scopedPeriod, summarize, type FeedStatus, type PublishedPeriod } from '../healthcare-feed';
 import { useStaging } from '../store';
 import { SYNTHETIC_PERIODS } from '../synthetic';
 
@@ -70,7 +70,13 @@ export default function HealthcareV3() {
     return <div className="rounded-2xl border border-dashed border-border p-8 text-center"><Lock className="w-6 h-6 mx-auto text-muted-foreground" />
       <p className="font-display font-semibold mt-3">Healthcare data is not part of this account's access</p></div>;
   }
-  const m = summarize(view);
+  const goalFilter = view.goals.some((g) => g.code === params.get('goal')) ? params.get('goal') : null;
+  const shown = goalFilter ? { ...view, goals: view.goals.filter((g) => g.code === goalFilter) } : view;
+  const m = summarize(shown);
+  const previousFull = periods[periods.indexOf(current) - 1];
+  const previous = previousFull ? scopedPeriod(previousFull, held) : null;
+  const changes = previous ? periodChanges(previous, view).filter((c) => !goalFilter || c.goal === goalFilter) : [];
+  const setGoal = (code: string | null) => setParams((prev) => { const n = new URLSearchParams(prev); if (code) n.set('goal', code); else n.delete('goal'); return n; }, { replace: true });
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -85,6 +91,12 @@ export default function HealthcareV3() {
         </div>
       </div>
       <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-100 text-xs px-3 py-2">Synthetic figures in a provisional layout. Calculation methods, the data model and publication rules are not final and no real Healthcare data is connected.</p>
+      {view.goals.length > 1 && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Goal filter">
+          {[{ code: null as string | null, label: 'All goals' }, ...view.goals.map((g) => ({ code: g.code as string | null, label: `Goal ${g.code}` }))].map((g) => (
+            <button key={g.label} aria-pressed={goalFilter === g.code} onClick={() => setGoal(g.code)} className={`px-3 py-1.5 rounded-full border text-xs transition-colors ${goalFilter === g.code ? 'border-primary bg-primary/20 text-foreground' : 'border-border text-muted-foreground hover:text-foreground'}`}>{g.label}</button>))}
+        </div>
+      )}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Figure label="Goals" value={m.goals} hint={`${m.actions} actions`} /><Figure label="Action steps" value={m.steps} hint={`${m.status.Done} done`} />
         <Figure label="Blocked" value={m.status.Blocked} hint="need a decision" /><Figure label="High risk flags" value={m.highRisk} hint="rated by champions" />
@@ -102,7 +114,20 @@ export default function HealthcareV3() {
             <Bar dataKey="amount" fill="hsl(161 100% 32%)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
         </section>
       </div>
-      <div className="space-y-4">{view.goals.map((g) => <GoalPanel key={g.code} goal={g} />)}</div>
+      <section className="rounded-xl border border-border bg-card p-4" aria-label="Changes since the previous period">
+        <h2 className="text-sm font-medium">What changed since {previous ? previous.period.label : 'the previous period'}</h2>
+        {!previous ? <p className="text-xs text-muted-foreground mt-2">This is the first published period; there is nothing to compare with.</p>
+          : changes.length === 0 ? <p className="text-xs text-muted-foreground mt-2">Nothing changed in what was published.</p>
+          : <ul className="mt-3 divide-y divide-border/60">{changes.map((c) => (
+              <li key={`${c.step}-${c.kind}`} className="py-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <span className="text-muted-foreground font-mono text-xs">{c.step}</span><span className="flex-1 basis-48 min-w-0">{c.title}</span>
+                <span className="text-xs flex items-center gap-1.5 text-muted-foreground">{c.kind === 'status' ? <>{c.from}<ArrowRight className="w-3 h-3" /><b className="text-foreground font-medium">{c.to}</b></>
+                  : c.kind === 'blocker raised' ? <b className="text-red-200 font-medium">Blocker raised · {c.to}</b> : c.kind === 'blocker cleared' ? <b className="text-foreground font-medium">Blocker cleared</b>
+                  : <b className="text-foreground font-medium capitalize">{c.kind}</b>}</span>
+              </li>))}</ul>}
+        <p className="text-[11px] text-muted-foreground mt-3">A plain comparison of two published periods. No score is derived from it.</p>
+      </section>
+      <div className="space-y-4">{shown.goals.map((g) => <GoalPanel key={g.code} goal={g} />)}</div>
     </div>
   );
 }

@@ -274,7 +274,9 @@ Deno.test("09 own entitlements come from the server for every account", async ()
   for (const who of SPECIAL) assert(denied((await admin(who, { action: "me" })).status), who);
 });
 
+let auditStart = 0;
 Deno.test("10 only the entitled may administer; the actor is the verified caller, never the request", async () => {
+  auditStart = (await q<{ m: number }>("int_candidate", "SELECT coalesce(max(id), 0)::int m FROM public.access_audit"))[0].m;   // everything before is the migration
   const body = { action: "grant", target: null as unknown, role: "university_board_viewer", scope_type: "all", scope_id: null, reason: "x" };
   for (const who of [...ACCOUNTS.filter((a) => !["t_admin", "t_hc_admin"].includes(a)), "t_fresh5", ...SPECIAL]) {
     const r = await admin(who, { ...body, target: ids.t_fresh5 });
@@ -416,7 +418,7 @@ Deno.test("14 revocation and suspension take effect on the next request; reactiv
   assertEquals((await fn(C, "get-snapshot", "t_fresh2", { kind: "all-units" })).status, 200);
   // Every change left a record naming the verified actor.
   const audit = await q<{ action: string; actor: string | null; n: number }>("int_candidate",
-    "SELECT action, actor::text, count(*)::int n FROM public.access_audit WHERE at > now() - interval '10 minutes' AND action IN ('grant','revoke','suspend','reactivate','setting_changed') AND coalesce(detail->>'source','') NOT IN ('migration','legacy_panel') GROUP BY 1,2");
+    "SELECT action, actor::text, count(*)::int n FROM public.access_audit WHERE id > $1 AND action IN ('grant','revoke','suspend','reactivate','setting_changed') GROUP BY 1,2", [auditStart]);
   assert(audit.every((a) => a.actor !== null), "no change without an actor");
   assert(audit.some((a) => a.action === "revoke" && a.actor === ids.t_hc_admin) && audit.some((a) => a.action === "suspend" && a.actor === ids.t_admin));
   const tamper = await q("int_candidate", "SELECT 1").then(async () => { try { await q("int_candidate", "UPDATE public.access_audit SET action = 'x' WHERE id = (SELECT max(id) FROM public.access_audit)"); return "changed"; } catch { return "refused"; } });

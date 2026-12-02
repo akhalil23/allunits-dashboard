@@ -5,6 +5,11 @@
 set -e
 EXPORT=${1:-/tmp/snapbackup/data}; MIG=${2:-/dev-server/drizzle/migrations/0001_harden_monthly_snapshots.sql}
 T=$(cd "$(dirname "$0")" && pwd); W=/tmp/isotest; D=/tmp/isopg
+# The production copy is restored from the checksummed backup kept in Files when the temporary copy is gone.
+BACKUP=/mnt/documents/snapshot-remediation-2026-12-02/snapshot_tables_backup_2026-12-02.zip
+if [ ! -f "$EXPORT/monthly_snapshot_publications.csv" ] && [ -z "$1" ]; then
+  mkdir -p /tmp/snapbackup && unzip -qo "$BACKUP" -d /tmp/snapbackup && (cd /tmp/snapbackup && sha256sum -c --quiet SHA256SUMS.txt)
+fi
 mkdir -p $W $D; chown -R 1000:1000 $D
 AS="setpriv --reuid=1000 --regid=1000 --clear-groups env HOME=/home/lovable"
 printf '#!/bin/bash\nexec setpriv --reuid=1000 --regid=1000 --clear-groups env HOME=/home/lovable "$@"\n' > $D/run.sh; chmod +x $D/run.sh
