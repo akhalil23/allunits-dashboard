@@ -48,7 +48,7 @@ serve(async (req) => {
 
     const [{ data: state }, { data: pub }, { data: attempts }] = await Promise.all([
       admin.from('monthly_refresh_state').select('*').eq('id', 'singleton').maybeSingle(),
-      admin.from('monthly_snapshot_publications').select('*').order('published_at', { ascending: false }).limit(1).maybeSingle(),
+      admin.rpc('snapshot_active_publication'),
       admin.from('monthly_refresh_attempts').select('*').order('started_at', { ascending: false }).limit(20),
     ]);
 

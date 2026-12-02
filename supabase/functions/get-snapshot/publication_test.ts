@@ -32,3 +32,11 @@ Deno.test("the newest complete publication wins regardless of input order", () =
 Deno.test("nothing complete means nothing is served", () => {
   assertEquals(pickCompletePublication([pub("a", "2026-12")], { a: { unitRows: 0, budgetRows: 0 } }), null);
 });
+
+Deno.test("a staged or invalidated publication is never served, even with all records stored", () => {
+  const staged = { ...pub("s", "2026-12"), status: "staged" };
+  const invalid = { ...pub("i", "2026-11"), status: "invalidated" };
+  const good = { ...pub("g", "2026-10"), status: "published" };
+  const full = { unitRows: 26, budgetRows: 1 };
+  assertEquals(pickCompletePublication([staged, invalid, good], { s: full, i: full, g: full })?.id, "g");
+});

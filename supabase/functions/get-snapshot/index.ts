@@ -410,11 +410,15 @@ serve(async (req) => {
     }
 
     if (kind === 'all-units') {
-      const { data: rows } = await admin
+      const { data: rows, error: rowsErr } = await admin
         .from('monthly_unit_snapshots')
         .select('unit_id, payload, observed_at')
         .eq('publication_id', pub.id)
         .eq('view_type', 'all');
+      // Never hand the dashboards a partial snapshot.
+      if (rowsErr || (rows ?? []).length !== pub.total_units) {
+        throw new Error('The monthly snapshot could not be loaded completely. Please try again shortly.');
+      }
       return new Response(JSON.stringify({
         publication: pub,
         units: (rows ?? []).map(r => ({ unitId: r.unit_id, payload: r.payload })),

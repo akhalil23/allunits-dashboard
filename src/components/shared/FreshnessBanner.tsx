@@ -9,7 +9,7 @@
 import { useState } from 'react';
 import { Calendar, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSnapshotFreshness, formatFreshnessTimestamp } from '@/hooks/use-snapshot-freshness';
+import { useSnapshotFreshness, formatFreshnessTimestamp, formatSnapshotMonth } from '@/hooks/use-snapshot-freshness';
 import { supabase } from '@/integrations/supabase/client';
 import { getValidAccessToken } from '@/lib/auth-session';
 import { useUserRole } from '@/hooks/use-user-role';
@@ -29,7 +29,9 @@ export default function FreshnessBanner({ compact = false }: FreshnessBannerProp
   const state = data?.state;
 
   const lastUpdate = pub?.published_at ?? state?.last_success_at ?? null;
-  const status = state?.current_status ?? 'idle';
+  const status = state?.current_status ?? pub?.refresh_status ?? 'idle';
+  // True while an earlier month's validated snapshot is shown because this month's is not published yet.
+  const servingEarlierMonth = !!pub && pub.is_current === false && !!pub.current_month;
   const isLive = (pub as { id?: string } | null)?.id === 'live';
 
   async function handleManualRefresh() {
@@ -70,6 +72,10 @@ export default function FreshnessBanner({ compact = false }: FreshnessBannerProp
     statusLine = 'Awaiting first automated monthly snapshot.';
     tone = 'warn';
     Icon = Loader2;
+  } else if (servingEarlierMonth) {
+    statusLine = `Showing the ${formatSnapshotMonth(pub.month)} snapshot (published ${formatFreshnessTimestamp(lastUpdate)}). The ${formatSnapshotMonth(pub.current_month)} update has not been published yet${status === 'failed' ? '.' : ' and will be retried automatically.'}`;
+    tone = 'warn';
+    Icon = AlertTriangle;
   } else if (status === 'in_progress') {
     statusLine = `Monthly refresh in progress. Last successful update: ${formatFreshnessTimestamp(lastUpdate)}.`;
     tone = 'warn';
@@ -112,7 +118,7 @@ export default function FreshnessBanner({ compact = false }: FreshnessBannerProp
   if (compact) {
     return (
       <div className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-[11px] font-medium ${toneClasses}`}>
-        <Icon className={`w-3.5 h-3.5 ${status === 'in_progress' ? 'animate-spin' : ''}`} />
+        <Icon className={`w-3.5 h-3.5 ${status === 'in_progress' && Icon === Loader2 ? 'animate-spin' : ''}`} />
         <span className="truncate flex-1">{statusLine}</span>
         {RefreshButton}
       </div>
@@ -121,7 +127,7 @@ export default function FreshnessBanner({ compact = false }: FreshnessBannerProp
 
   return (
     <div className={`flex items-start gap-3 px-4 py-2.5 rounded-lg border ${toneClasses}`}>
-      <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${status === 'in_progress' ? 'animate-spin' : ''}`} />
+      <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${status === 'in_progress' && Icon === Loader2 ? 'animate-spin' : ''}`} />
       <div className="flex-1 min-w-0">
         <p className="text-xs font-semibold leading-snug">{statusLine}</p>
         <p className="text-[10.5px] opacity-70 mt-0.5 leading-snug">

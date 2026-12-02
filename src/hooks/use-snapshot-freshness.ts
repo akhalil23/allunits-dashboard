@@ -14,6 +14,18 @@ export interface SnapshotPublication {
   total_units: number;
   succeeded_units: number;
   budget_included: boolean;
+  /** Calendar month the server considers current (YYYY-MM). */
+  current_month?: string;
+  /** False while an earlier month's snapshot is being served. */
+  is_current?: boolean;
+  refresh_status?: string;
+}
+
+/** "2026-10" -> "October 2026" */
+export function formatSnapshotMonth(month: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})$/.exec(month ?? '');
+  if (!m) return month ?? '—';
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 export interface SnapshotFreshness {

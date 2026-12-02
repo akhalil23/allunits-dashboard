@@ -8,6 +8,20 @@
       "when": 1796211813312,
       "tag": "0000_tighten_contact_requests_insert_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796214935114,
+      "tag": "0001_harden_monthly_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796214980948,
+      "tag": "0002_snapshot_recovery_job_detects_abandoned_runs",
+      "breakpoints": true
     }
   ]
 }

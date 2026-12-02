@@ -613,7 +613,10 @@ export type Database = {
           duration_ms: number | null
           error_message: string | null
           id: string
+          lease_epoch: number | null
+          lease_token_hash: string | null
           month: string
+          publication_id: string | null
           started_at: string
           status: string
           triggered_by: string
@@ -629,7 +632,10 @@ export type Database = {
           duration_ms?: number | null
           error_message?: string | null
           id?: string
+          lease_epoch?: number | null
+          lease_token_hash?: string | null
           month: string
+          publication_id?: string | null
           started_at?: string
           status?: string
           triggered_by?: string
@@ -644,7 +650,10 @@ export type Database = {
           duration_ms?: number | null
           error_message?: string | null
           id?: string
+          lease_epoch?: number | null
+          lease_token_hash?: string | null
           month?: string
+          publication_id?: string | null
           started_at?: string
           status?: string
           triggered_by?: string
@@ -663,6 +672,14 @@ export type Database = {
           last_attempt_at: string | null
           last_error: string | null
           last_success_at: string | null
+          lease_attempt_id: string | null
+          lease_epoch: number
+          lease_expires_at: string | null
+          lease_heartbeat_at: string | null
+          lease_month: string | null
+          lease_publication_id: string | null
+          lease_token: string | null
+          lease_ttl_seconds: number | null
           next_retry_at: string | null
           updated_at: string
         }
@@ -676,6 +693,14 @@ export type Database = {
           last_attempt_at?: string | null
           last_error?: string | null
           last_success_at?: string | null
+          lease_attempt_id?: string | null
+          lease_epoch?: number
+          lease_expires_at?: string | null
+          lease_heartbeat_at?: string | null
+          lease_month?: string | null
+          lease_publication_id?: string | null
+          lease_token?: string | null
+          lease_ttl_seconds?: number | null
           next_retry_at?: string | null
           updated_at?: string
         }
@@ -688,6 +713,14 @@ export type Database = {
           last_attempt_at?: string | null
           last_error?: string | null
           last_success_at?: string | null
+          lease_attempt_id?: string | null
+          lease_epoch?: number
+          lease_expires_at?: string | null
+          lease_heartbeat_at?: string | null
+          lease_month?: string | null
+          lease_publication_id?: string | null
+          lease_token?: string | null
+          lease_ttl_seconds?: number | null
           next_retry_at?: string | null
           updated_at?: string
         }
@@ -703,35 +736,53 @@ export type Database = {
       }
       monthly_snapshot_publications: {
         Row: {
+          attempt_id: string | null
           budget_included: boolean
           created_at: string
           id: string
+          invalidated_at: string | null
+          invalidation_reason: string | null
           month: string
           notes: string | null
           published_at: string
+          status: string
           succeeded_units: number
           total_units: number
+          validated_at: string | null
+          validation_details: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
+          attempt_id?: string | null
           budget_included?: boolean
           created_at?: string
           id?: string
+          invalidated_at?: string | null
+          invalidation_reason?: string | null
           month: string
           notes?: string | null
           published_at?: string
+          status?: string
           succeeded_units: number
           total_units: number
+          validated_at?: string | null
+          validation_details?: NonNullable<Json>
         }
         Update: {
+          attempt_id?: string | null
           budget_included?: boolean
           created_at?: string
           id?: string
+          invalidated_at?: string | null
+          invalidation_reason?: string | null
           month?: string
           notes?: string | null
           published_at?: string
+          status?: string
           succeeded_units?: number
           total_units?: number
+          validated_at?: string | null
+          validation_details?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -848,6 +899,25 @@ export type Database = {
           unit_id?: string | null
           updated_at?: string
           uploaded_by?: string
+        }
+        Relationships: []
+      }
+      snapshot_unit_registry: {
+        Row: {
+          added_at: string
+          is_active: boolean
+          unit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          is_active?: boolean
+          unit_id: string
+        }
+        Update: {
+          added_at?: string
+          is_active?: boolean
+          unit_id?: string
         }
         Relationships: []
       }
@@ -1031,6 +1101,90 @@ export type Database = {
       }
       hc_can_read: { Args: { _user_id: string }; Returns: boolean }
       hc_can_write: { Args: { _user_id: string }; Returns: boolean }
+      snapshot_active_publication: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      snapshot_begin_run: {
+        Args: { p_triggered_by?: string; p_ttl_seconds?: number }
+        Returns: Json
+      }
+      snapshot_budget_payload_problem: {
+        Args: { p_payload: Json }
+        Returns: string
+      }
+      snapshot_current_month: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      snapshot_fail_run: {
+        Args: { p_details?: Json; p_error: string; p_lease_token: string }
+        Returns: Json
+      }
+      snapshot_heartbeat: { Args: { p_lease_token: string }; Returns: Json }
+      snapshot_internal_close_failed: {
+        Args: {
+          p_attempt_id: string
+          p_details: Json
+          p_error: string
+          p_publication_id: string
+        }
+        Returns: undefined
+      }
+      snapshot_internal_reap: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      snapshot_internal_require_lease: {
+        Args: { p_allow_expired: boolean; p_lease_token: string }
+        Returns: {
+          active_month: string | null
+          active_publication_id: string | null
+          attempts_this_month: number
+          current_status: string
+          id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          last_success_at: string | null
+          lease_attempt_id: string | null
+          lease_epoch: number
+          lease_expires_at: string | null
+          lease_heartbeat_at: string | null
+          lease_month: string | null
+          lease_publication_id: string | null
+          lease_token: string | null
+          lease_ttl_seconds: number | null
+          next_retry_at: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "monthly_refresh_state"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      snapshot_internal_schedule_retry: {
+        Args: { p_error: string; p_month: string; p_retry_now: boolean }
+        Returns: Json
+      }
+      snapshot_promote: { Args: { p_lease_token: string }; Returns: Json }
+      snapshot_recovery_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      snapshot_stage_budget: {
+        Args: { p_lease_token: string; p_payload: Json }
+        Returns: Json
+      }
+      snapshot_stage_unit: {
+        Args: { p_lease_token: string; p_payload: Json; p_unit_id: string }
+        Returns: Json
+      }
+      snapshot_unit_payload_problem: {
+        Args: { p_payload: Json }
+        Returns: string
+      }
     }
     Enums: {
       app_role:
