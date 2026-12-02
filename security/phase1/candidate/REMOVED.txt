@@ -1,0 +1,6 @@
+# Files and folders removed by Phase 1 (legacy sign-in function and account-seeding functions).
+supabase/functions/dashboard-login
+supabase/functions/seed-board-members
+supabase/functions/seed-named-board-members
+supabase/functions/seed-pillar-champion
+supabase/functions/seed-healthcare-user

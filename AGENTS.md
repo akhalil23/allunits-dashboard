@@ -12,3 +12,8 @@
 - Staged units are kept and reused only inside one run; a failed run's staged rows are discarded and the next run fetches everything again. Why: a snapshot must come from one fetch pass, and resumable publications would weaken the lease model.
 - Write every backup or export of snapshot tables straight to `/mnt/documents/` with checksums before changing anything, never only under `/tmp`. Why: `/tmp` is wiped on sandbox restart and a pre-change backup was lost that way.
 - Healthcare (`hc_*` tables, `healthcare-advisor`, `src/lib/healthcare`) is independent of the snapshot pipeline and must not be coupled to it.
+
+## Security hardening staging (SP Hub 2.0 Phase 1)
+
+- Changes awaiting deployment approval live under `security/phase1/candidate/` mirroring real paths, with database scripts unapplied; never place them in `supabase/functions`, `src` or a migration before approval. Why: saved functions and migrations can reach the one live backend.
+- Authorization tests run only against the local stack in `supabase/tests/authorization` (structure export, synthetic accounts, outbound requests blocked). Why: preview shares the production backend, so it is not an isolated environment.

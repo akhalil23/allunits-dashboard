@@ -1,0 +1,4 @@
+-- Phase 1 security hardening, script 2 of 2 (NOT applied to production).
+-- Deploy only after the new login page is published and open browser tabs have had time
+-- to reload: the old login page still calls this lookup.
+REVOKE EXECUTE ON FUNCTION public.get_auth_email_by_username(text) FROM PUBLIC, anon, authenticated;
