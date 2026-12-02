@@ -17,3 +17,4 @@
 
 - Changes awaiting deployment approval live under `security/phase1/candidate/` mirroring real paths, with database scripts unapplied; never place them in `supabase/functions`, `src` or a migration before approval. Why: saved functions and migrations can reach the one live backend.
 - Authorization tests run only against the local stack in `supabase/tests/authorization` (structure export, synthetic accounts, outbound requests blocked). Why: preview shares the production backend, so it is not an isolated environment.
+- Deploy Phase 1 access hardening in the order functions, database script, app, retire legacy functions, and keep `candidate-sign-in` separate. Why: only that order and split were tested in mixed states.

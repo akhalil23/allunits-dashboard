@@ -1,4 +1,4 @@
--- Phase 1 security hardening, script 1 of 2 (NOT applied to production; deployment needs separate approval).
+-- Phase 1 security hardening, script 1 of 3 (NOT applied to production; deployment needs separate approval).
 -- Role and account helpers can no longer be called without signing in, and a signed-in
 -- user can only ask about their own account. Administrators, backend services and direct
 -- database sessions (schedules, maintenance) keep asking about any account.
