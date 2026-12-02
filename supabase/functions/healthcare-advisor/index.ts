@@ -2,6 +2,7 @@
 // Additive and Healthcare-only. Does not touch the University executive-advisor.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { readJsonBody, sanitizeChatMessages } from "../_shared/authz.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,10 +34,14 @@ serve(async (req) => {
       _user_id: userData.user.id,
     });
     if (roleErr) console.error("hc_can_read error:", roleErr.message);
-    if (!canRead) return json({ error: "Forbidden — Healthcare access required." }, 403);
+    if (roleErr || canRead !== true) return json({ error: "Forbidden — Healthcare access required." }, 403);
 
-    const { messages, healthcareContext } = await req.json();
-    if (!messages || !Array.isArray(messages)) throw new Error("Missing messages");
+    // Messages and context are browser-supplied and untrusted: bounded, user/assistant turns only.
+    const parsed = await readJsonBody(req, 3 * 1024 * 1024);
+    if (!parsed.ok) return parsed.response;
+    const healthcareContext = parsed.body?.healthcareContext;
+    const messages = sanitizeChatMessages(parsed.body?.messages);
+    if (!messages) throw new Error("Missing messages");
     if (!healthcareContext) throw new Error("Missing healthcareContext");
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");

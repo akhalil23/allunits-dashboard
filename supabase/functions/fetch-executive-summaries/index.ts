@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { encode as base64url } from "https://deno.land/std@0.168.0/encoding/base64url.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { authorize, UNIVERSITY_WIDE_ROLES } from "../_shared/authz.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -125,17 +126,9 @@ serve(async (req) => {
       status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
-  const userClient = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_ANON_KEY')!,
-    { global: { headers: { Authorization: authHeader } } },
-  );
-  const { data: userData, error: userErr } = await userClient.auth.getUser();
-  if (userErr || !userData?.user) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
+  // Shown on the Command Center and Pillar Champions screens only.
+  const caller = await authorize(req, UNIVERSITY_WIDE_ROLES);
+  if (caller instanceof Response) return caller;
 
 
   const ok = (summaries: any[], extra: Record<string, unknown> = {}) =>

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { authorize, readJsonBody, EXECUTIVE_ROLES } from "../_shared/authz.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,20 +18,14 @@ serve(async (req) => {
         status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const userClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } },
-    );
-    const { data: userData, error: userErr } = await userClient.auth.getUser();
-    if (userErr || !userData?.user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    // University executive roles only; the summary is browser-supplied and untrusted.
+    const caller = await authorize(req, EXECUTIVE_ROLES);
+    if (caller instanceof Response) return caller;
 
-    const { summary } = await req.json();
-    if (!summary) throw new Error("Missing summary payload");
+    const request = await readJsonBody(req, 512 * 1024);
+    if (!request.ok) return request.response;
+    const summary = request.body?.summary;
+    if (!summary || typeof summary !== "object") throw new Error("Missing summary payload");
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");

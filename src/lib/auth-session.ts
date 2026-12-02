@@ -26,16 +26,15 @@ export function hasUserSubject(token: string | null | undefined): token is strin
 export async function getValidAccessToken(options: { refresh?: boolean } = {}): Promise<string | null> {
   const { refresh = false } = options;
 
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  if (hasUserSubject(session?.access_token)) {
-    return session.access_token;
+  if (!refresh) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    return hasUserSubject(session?.access_token) ? session.access_token : null;
   }
 
-  if (!refresh) return null;
-
+  // A refresh was asked for because the current token was rejected: never hand the
+  // same token back, always obtain a new one.
   const { data: refreshed, error } = await supabase.auth.refreshSession();
   if (error || !hasUserSubject(refreshed.session?.access_token)) {
     return null;

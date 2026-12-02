@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { encode as base64url } from "https://deno.land/std@0.168.0/encoding/base64url.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { isInternalServiceCall } from "../_shared/authz.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -196,29 +197,12 @@ serve(async (req) => {
   }
 
   try {
-    // Auth check — allow internal service-to-service calls (monthly-refresh) via x-internal-service header.
-    const internalKey = req.headers.get('x-internal-service');
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    const isInternal = !!internalKey && !!serviceRoleKey && internalKey === serviceRoleKey;
-
-    const authHeader = req.headers.get('Authorization');
-    if (!isInternal) {
-      if (!authHeader) {
-        return new Response(JSON.stringify({ error: 'Authentication required' }), {
-          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-      const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-        global: { headers: { Authorization: authHeader } },
+    // Internal only: called by the monthly sync and the snapshot reader with the
+    // project's service key. Signed-in users never call this function directly.
+    if (!isInternalServiceCall(req)) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
-      const { data: { user }, error: authError } = await userClient.auth.getUser();
-      if (authError || !user) {
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
     }
 
     // Get service account

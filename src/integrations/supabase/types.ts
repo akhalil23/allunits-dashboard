@@ -1085,6 +1085,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      authz_may_inspect: { Args: { _user_id: string }; Returns: boolean }
       get_auth_email_by_username: {
         Args: { _username: string }
         Returns: string

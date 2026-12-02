@@ -23,6 +23,7 @@
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { authorize, UNIVERSITY_ROLES, UNIVERSITY_WIDE_ROLES } from "../_shared/authz.ts";
 import { resolveActivePublication } from "./publication.ts";
 
 const corsHeaders = {
@@ -238,22 +239,27 @@ serve(async (req) => {
     const MODE = (Deno.env.get('SNAPSHOT_MODE') ?? 'monthly').toLowerCase();
     const isLive = MODE === 'live';
 
-    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user }, error: authErr } = await userClient.auth.getUser();
-    if (authErr || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const { data: userRole } = await userClient.rpc('get_user_role', { _user_id: user.id });
-    const { data: userUnit } = await userClient.rpc('get_user_unit', { _user_id: user.id });
+    // Only University roles may read University snapshots; role, unit and
+    // active status are read server-side, never taken from the request.
+    const caller = await authorize(req, UNIVERSITY_ROLES);
+    if (caller instanceof Response) return caller;
+    const userRole = caller.role;
+    const userUnit = caller.unitId;
 
     let body: any = {};
     try { body = await req.json(); } catch { /* ok */ }
     const kind = body?.kind ?? 'publication';
+
+    // University-wide data (all units, budget) is for the Command Center and
+    // Pillar Champions roles; unit accounts only read their own unit.
+    if ((kind === 'all-units' || kind === 'budget') && !UNIVERSITY_WIDE_ROLES.includes(userRole)) {
+      return new Response(JSON.stringify({ error: 'Access denied' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    // A single unit: administrators any unit, a unit account its own unit, nobody else.
+    const mayReadUnit = (unitId: unknown) =>
+      userRole === 'admin' || (userRole === 'unit_user' && !!userUnit && unitId === userUnit);
     const forceRefresh = body?.forceRefresh === true;
 
     // Admin-triggered manual refresh: clear the live-mode server cache so the
@@ -290,7 +296,7 @@ serve(async (req) => {
             status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         }
-        if (userRole !== 'admin' && userUnit && requestedUnit !== userUnit) {
+        if (!mayReadUnit(requestedUnit)) {
           return new Response(JSON.stringify({ error: 'Access denied: unit isolation' }), {
             status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
@@ -384,7 +390,7 @@ serve(async (req) => {
           status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      if (userRole !== 'admin' && userUnit && requestedUnit !== userUnit) {
+      if (!mayReadUnit(requestedUnit)) {
         return new Response(JSON.stringify({ error: 'Access denied: unit isolation' }), {
           status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });

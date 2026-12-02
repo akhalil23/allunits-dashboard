@@ -1,0 +1,59 @@
+import type { UserRole } from '@/hooks/use-user-role';
+
+export type AccessDecision =
+  | { type: 'allow' }
+  | { type: 'redirect'; to: string }
+  | { type: 'signOut' }
+  | { type: 'denied' };
+
+const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + '/');
+
+/** The landing page of a role, or null when the role has none. */
+export function homeFor(userRole: UserRole): string | null {
+  switch (userRole.role) {
+    case 'admin': return '/admin';
+    case 'university_viewer':
+    case 'board_member': return '/university';
+    case 'pillar_champion': return '/pillars';
+    case 'unit_user': return userRole.unitId ? `/units/${userRole.unitId}` : null;
+    case 'healthcare_admin':
+    case 'healthcare_executive':
+    case 'healthcare_viewer': return '/healthcare';
+    default: return null;
+  }
+}
+
+/**
+ * Decides whether a signed-in person may open a page. Deny by default: a page is
+ * opened only when the role is recognised, active and explicitly allowed there.
+ */
+export function decideAccess(userRole: UserRole | null | undefined, pathname: string, unitCode?: string): AccessDecision {
+  if (!userRole) return { type: 'denied' };
+  if (userRole.isActive !== true) return { type: 'signOut' };
+  const home = homeFor(userRole);
+  if (!home) return userRole.role === 'unit_user' ? { type: 'signOut' } : { type: 'denied' };
+  if (pathname === '/') return { type: 'redirect', to: home };
+
+  let allowed = false;
+  switch (userRole.role) {
+    case 'admin':
+      allowed = ['/admin', '/university', '/units', '/pillars', '/healthcare'].some((p) => under(pathname, p));
+      break;
+    case 'university_viewer':
+    case 'board_member':
+      allowed = under(pathname, '/university');
+      break;
+    case 'pillar_champion':
+      allowed = under(pathname, '/pillars');
+      break;
+    case 'unit_user':
+      allowed = under(pathname, '/units') && !!unitCode && unitCode === userRole.unitId;
+      break;
+    case 'healthcare_admin':
+    case 'healthcare_executive':
+    case 'healthcare_viewer':
+      allowed = under(pathname, '/healthcare');
+      break;
+  }
+  return allowed ? { type: 'allow' } : { type: 'redirect', to: home };
+}

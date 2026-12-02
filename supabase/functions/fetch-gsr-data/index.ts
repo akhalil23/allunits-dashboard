@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { encode as base64url } from "https://deno.land/std@0.168.0/encoding/base64url.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { isInternalServiceCall } from "../_shared/authz.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -590,46 +591,15 @@ serve(async (req) => {
   let requestedStatusView: StatusView = 'all';
 
   try {
-    // --- INTERNAL SERVICE-ROLE BYPASS (used by monthly-refresh) ---
-    const internalKey = req.headers.get('x-internal-service');
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    const isInternal = !!internalKey && !!serviceRoleKey && internalKey === serviceRoleKey;
-
-    let userRole: string | null = null;
-    let userUnit: string | null = null;
-
-    if (!isInternal) {
-      // --- SERVER-SIDE AUTH & UNIT ISOLATION ---
-      const authHeader = req.headers.get('Authorization');
-      if (!authHeader) {
-        return new Response(JSON.stringify({ error: 'Authentication required' }), {
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-
-      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-      const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-
-      const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-        global: { headers: { Authorization: authHeader } },
+    // Internal only: called by the monthly sync and the snapshot reader with the
+    // project's service key. Signed-in users never call this function directly.
+    if (!isInternalServiceCall(req)) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
-
-      const { data: { user }, error: authError } = await userClient.auth.getUser();
-      if (authError || !user) {
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-
-      const { data: roleData } = await userClient.rpc('get_user_role', { _user_id: user.id });
-      const { data: unitData } = await userClient.rpc('get_user_unit', { _user_id: user.id });
-      userRole = roleData;
-      userUnit = unitData;
-    } else {
-      userRole = 'admin';
     }
+    const userRole: string | null = 'admin';
+    const userUnit: string | null = null;
 
     try {
       if (req.method === 'POST') {
