@@ -133,7 +133,22 @@ Deno.test("05 Google Sheets rate limiting: transient limits are retried, persist
   let r = await runMonthlyRefresh(t.deps, { ...FAST });
   assertEquals(r.ok, true, r.error);
   assertEquals(t.unitCalls[UNITS[2]], 3); assertEquals(r.stats.unitFetchRetries, 4);
+  assertEquals(r.stats.rateLimitWaits, 4, "rate limits use the longer shared wait");
   await assertPublishedCurrent("05a");
+
+  // The December production case: the per-minute quota runs out near the end of the run and
+  // only clears after a real wait. Every fetch pauses, then the run completes.
+  await reset();
+  let quotaResetsAt = 0; let callsDuringPause = 0; let served = 0;
+  t = makeDeps(rpc, { fetchUnit: (u) => {
+    if (served >= 23 && quotaResetsAt === 0) quotaResetsAt = Date.now() + 250;
+    if (quotaResetsAt && Date.now() < quotaResetsAt) { callsDuringPause++; return Promise.reject(new Error("Data source is temporarily rate-limited. Please retry in about a minute.")); }
+    served++; return Promise.resolve(unitPayload(u));
+  } });
+  r = await runMonthlyRefresh(t.deps, { ...FAST, rateLimitBackoffMs: 300 });
+  assertEquals(r.ok, true, r.error);
+  assert(callsDuringPause <= 3, `fetches stop while the source is limited (saw ${callsDuringPause} calls)`);
+  await assertPublishedCurrent("05 quota exhausted near the end");
 
   await reset();
   t = makeDeps(rpc, { fetchUnit: (u) => u === UNITS[4] ? Promise.reject(new Error("Data source is temporarily unavailable.")) : Promise.resolve(unitPayload(u)) });
@@ -562,10 +577,10 @@ Deno.test("20 historical snapshots: production copy is unchanged by the migratio
   const msql = sqlFor("migtest");
   const mrest = await restFor(55435, "service_role");
   const unitMd5 = (await msql`select unit_id || '|' || month || '|' || md5(payload::text) l from public.monthly_unit_snapshots`).map((r) => r.l).sort();
-  const expectedUnits = (await Deno.readTextFile("/tmp/snapbackup/data/unit_payload_md5.txt")).trim().split("\n").sort();
+  const expectedUnits = (await Deno.readTextFile("/tmp/isotest/prodcopy_unit_md5.txt")).trim().split("\n").sort();
   assertEquals(unitMd5, expectedUnits, "all 128 historical unit payloads are byte-identical to the backup");
   const budgetMd5 = (await msql`select month || '|' || md5(payload::text) l from public.monthly_budget_snapshots`).map((r) => r.l).sort();
-  assertEquals(budgetMd5, (await Deno.readTextFile("/tmp/snapbackup/data/budget_payload_md5.txt")).trim().split("\n").sort());
+  assertEquals(budgetMd5, (await Deno.readTextFile("/tmp/isotest/prodcopy_budget_md5.txt")).trim().split("\n").sort());
   const hist = await msql`select month, status from public.monthly_snapshot_publications order by month`;
   assertEquals(hist.map((h) => `${h.month}:${h.status}`), ["2026-05:published", "2026-06:published", "2026-09:published", "2026-10:published", "2026-11:incomplete", "2026-12:invalidated"]);
   const active = await resolveActivePublication(mrest);

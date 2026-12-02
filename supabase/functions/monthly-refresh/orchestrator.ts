@@ -44,6 +44,12 @@ export interface OrchestratorOptions {
   rpcAttempts: number;
   /** Base delay for exponential backoff between tries. */
   backoffBaseMs: number;
+  /**
+   * Wait after a source rate limit (multiplied by the try number). The source quota is
+   * counted per minute, so these waits are much longer than ordinary backoff and pause
+   * every fetch, not only the one that was limited.
+   */
+  rateLimitBackoffMs: number;
   /** Heartbeat interval; 0 disables the timer (staging still renews the lease). */
   heartbeatMs: number;
   /** The run reports failure itself once this much time has passed. */
@@ -58,6 +64,7 @@ export const DEFAULT_OPTIONS: OrchestratorOptions = {
   fetchAttempts: 3,
   rpcAttempts: 3,
   backoffBaseMs: 2000,
+  rateLimitBackoffMs: 20000,
   heartbeatMs: 20000,
   deadlineMs: 120000,
 };
@@ -77,7 +84,7 @@ export interface RunResult {
   /** True when this execution lost its lease and therefore changed nothing further. */
   leaseLost?: boolean;
   nextRetryAt?: string | null;
-  stats: { peakHeldPayloads: number; peakInflightBytes: number; unitFetchRetries: number; rpcRetries: number; durationMs: number };
+  stats: { peakHeldPayloads: number; peakInflightBytes: number; unitFetchRetries: number; rateLimitWaits: number; rpcRetries: number; durationMs: number };
 }
 
 class LeaseLostError extends Error {}
@@ -98,7 +105,7 @@ function isDeterministicError(e: RpcError | null): boolean {
 export async function runMonthlyRefresh(deps: OrchestratorDeps, partial: Partial<OrchestratorOptions> = {}): Promise<RunResult> {
   const opts: OrchestratorOptions = { ...DEFAULT_OPTIONS, ...partial };
   const startedAt = deps.now();
-  const stats = { peakHeldPayloads: 0, peakInflightBytes: 0, unitFetchRetries: 0, rpcRetries: 0, durationMs: 0 };
+  const stats = { peakHeldPayloads: 0, peakInflightBytes: 0, unitFetchRetries: 0, rateLimitWaits: 0, rpcRetries: 0, durationMs: 0 };
   const finish = (r: Omit<RunResult, 'stats'>): RunResult => {
     stats.durationMs = deps.now() - startedAt;
     return { ...r, stats };
@@ -172,10 +179,18 @@ export async function runMonthlyRefresh(deps: OrchestratorDeps, partial: Partial
     return finish({ ok: false, month, publicationId, attemptId, leaseEpoch, error, nextRetryAt: failed.data?.next_retry_at ?? null });
   }
 
-  /** Fetch with bounded, exponentially backed-off retries. */
+  // Shared pause: when the source reports a rate limit, every fetch waits, so the
+  // other workers do not keep the per-minute quota exhausted.
+  let sourcePausedUntil = 0;
+  const isRateLimit = (message: string) => /rate.?limit|RESOURCE_EXHAUSTED|\b429\b/i.test(message);
+
+  /** Fetch with bounded retries: exponential backoff, longer shared waits for rate limits. */
   async function fetchWithRetry(label: string, fetcher: () => Promise<FetchedPayload>): Promise<FetchedPayload> {
     let lastError = 'unknown error';
     for (let attempt = 1; attempt <= opts.fetchAttempts; attempt++) {
+      while (!aborted && deps.now() < sourcePausedUntil) {
+        await deps.sleep(Math.min(250, Math.max(1, sourcePausedUntil - deps.now())));
+      }
       if (aborted) throw new Error('run aborted');
       try {
         return await fetcher();
@@ -183,10 +198,16 @@ export async function runMonthlyRefresh(deps: OrchestratorDeps, partial: Partial
         lastError = err instanceof Error ? err.message : String(err);
       }
       if (attempt < opts.fetchAttempts) {
-        const wait = opts.backoffBaseMs * 2 ** (attempt - 1);
+        const limited = isRateLimit(lastError);
+        const wait = limited ? opts.rateLimitBackoffMs * attempt : opts.backoffBaseMs * 2 ** (attempt - 1);
         if (timeLeft() <= wait) break;
         stats.unitFetchRetries++;
-        await deps.sleep(wait);
+        if (limited) {
+          stats.rateLimitWaits++;
+          sourcePausedUntil = Math.max(sourcePausedUntil, deps.now() + wait);
+        } else {
+          await deps.sleep(wait);
+        }
       }
     }
     throw new Error(`${label}: ${lastError}`);
