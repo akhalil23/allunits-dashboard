@@ -22,6 +22,18 @@ export interface FetchedPayload {
   bytes: number;
 }
 
+/** A source failure that carries what the source said about retrying. */
+export class SourceError extends Error {
+  rateLimited: boolean;
+  /** Wait requested by the source (Retry-After), when it sent one. */
+  retryAfterMs?: number;
+  constructor(message: string, info: { rateLimited?: boolean; retryAfterMs?: number } = {}) {
+    super(message);
+    this.rateLimited = info.rateLimited ?? false;
+    this.retryAfterMs = info.retryAfterMs;
+  }
+}
+
 export interface OrchestratorDeps {
   rpc(fn: string, args: Record<string, unknown>): Promise<RpcResult>;
   fetchUnit(unitId: string): Promise<FetchedPayload>;
@@ -29,6 +41,8 @@ export interface OrchestratorDeps {
   sleep(ms: number): Promise<void>;
   now(): number;
   log(message: string): void;
+  /** Source of jitter in [0, 1); defaults to Math.random. */
+  random?(): number;
 }
 
 export interface OrchestratorOptions {
@@ -42,14 +56,21 @@ export interface OrchestratorOptions {
   /** Tries per unit / budget fetch and per database call (first try included). */
   fetchAttempts: number;
   rpcAttempts: number;
-  /** Base delay for exponential backoff between tries. */
+  /** Base and ceiling of the exponential backoff (with jitter) between tries. */
   backoffBaseMs: number;
+  backoffMaxMs: number;
   /**
-   * Wait after a source rate limit (multiplied by the try number). The source quota is
-   * counted per minute, so these waits are much longer than ordinary backoff and pause
-   * every fetch, not only the one that was limited.
+   * Base and ceiling of the backoff after a source rate limit. The source quota is counted
+   * per minute, so these waits are longer than ordinary backoff and pause every fetch, not
+   * only the one that was limited. A Retry-After from the source is never undercut.
    */
   rateLimitBackoffMs: number;
+  rateLimitMaxMs: number;
+  /**
+   * Minimum time between the starts of two source fetches. Keeps a whole run below the
+   * source's per-minute quota instead of running into it and retrying.
+   */
+  fetchSpacingMs: number;
   /** Heartbeat interval; 0 disables the timer (staging still renews the lease). */
   heartbeatMs: number;
   /** The run reports failure itself once this much time has passed. */
@@ -64,7 +85,10 @@ export const DEFAULT_OPTIONS: OrchestratorOptions = {
   fetchAttempts: 3,
   rpcAttempts: 3,
   backoffBaseMs: 2000,
-  rateLimitBackoffMs: 20000,
+  backoffMaxMs: 15000,
+  rateLimitBackoffMs: 15000,
+  rateLimitMaxMs: 40000,
+  fetchSpacingMs: 2500,
   heartbeatMs: 20000,
   deadlineMs: 120000,
 };
@@ -84,7 +108,7 @@ export interface RunResult {
   /** True when this execution lost its lease and therefore changed nothing further. */
   leaseLost?: boolean;
   nextRetryAt?: string | null;
-  stats: { peakHeldPayloads: number; peakInflightBytes: number; unitFetchRetries: number; rateLimitWaits: number; rpcRetries: number; durationMs: number };
+  stats: { peakHeldPayloads: number; peakInflightBytes: number; sourceRequests: number; unitFetchRetries: number; rateLimitWaits: number; retryAfterHonored: number; rpcRetries: number; durationMs: number };
 }
 
 class LeaseLostError extends Error {}
@@ -105,7 +129,13 @@ function isDeterministicError(e: RpcError | null): boolean {
 export async function runMonthlyRefresh(deps: OrchestratorDeps, partial: Partial<OrchestratorOptions> = {}): Promise<RunResult> {
   const opts: OrchestratorOptions = { ...DEFAULT_OPTIONS, ...partial };
   const startedAt = deps.now();
-  const stats = { peakHeldPayloads: 0, peakInflightBytes: 0, unitFetchRetries: 0, rateLimitWaits: 0, rpcRetries: 0, durationMs: 0 };
+  const stats = { peakHeldPayloads: 0, peakInflightBytes: 0, sourceRequests: 0, unitFetchRetries: 0, rateLimitWaits: 0, retryAfterHonored: 0, rpcRetries: 0, durationMs: 0 };
+  const random = () => (deps.random ? deps.random() : Math.random());
+  /** Bounded exponential backoff with jitter: between half and all of min(max, base * 2^(n-1)). */
+  const backoff = (base: number, max: number, attempt: number) => {
+    const ceiling = Math.min(max, base * 2 ** (attempt - 1));
+    return Math.round(ceiling / 2 + random() * (ceiling / 2));
+  };
   const finish = (r: Omit<RunResult, 'stats'>): RunResult => {
     stats.durationMs = deps.now() - startedAt;
     return { ...r, stats };
@@ -123,7 +153,7 @@ export async function runMonthlyRefresh(deps: OrchestratorDeps, partial: Partial
       if (!last.error || isDeterministicError(last.error)) return last;
       if (attempt < opts.rpcAttempts) {
         stats.rpcRetries++;
-        await deps.sleep(opts.backoffBaseMs * 2 ** (attempt - 1));
+        await deps.sleep(backoff(opts.backoffBaseMs, opts.backoffMaxMs, attempt));
       }
     }
     return last;
@@ -179,31 +209,58 @@ export async function runMonthlyRefresh(deps: OrchestratorDeps, partial: Partial
     return finish({ ok: false, month, publicationId, attemptId, leaseEpoch, error, nextRetryAt: failed.data?.next_retry_at ?? null });
   }
 
-  // Shared pause: when the source reports a rate limit, every fetch waits, so the
-  // other workers do not keep the per-minute quota exhausted.
+  // Source pacing. Every fetch takes a slot at least `fetchSpacingMs` after the previous
+  // one, and when the source reports a rate limit every fetch waits (shared pause), so
+  // the other workers do not keep the per-minute quota exhausted.
   let sourcePausedUntil = 0;
-  const isRateLimit = (message: string) => /rate.?limit|RESOURCE_EXHAUSTED|\b429\b/i.test(message);
+  let nextSlotAt = 0;
+  const isRateLimit = (err: unknown, message: string) =>
+    (err instanceof SourceError && err.rateLimited) || /rate.?limit|RESOURCE_EXHAUSTED|\b429\b/i.test(message);
+  async function takeSlot(): Promise<void> {
+    for (;;) {
+      if (aborted) throw new Error('run aborted');
+      const now = deps.now();
+      const at = Math.max(nextSlotAt, sourcePausedUntil);
+      if (now >= at) { nextSlotAt = now + opts.fetchSpacingMs; return; }
+      await deps.sleep(Math.min(250, Math.max(1, at - now)));
+    }
+  }
 
-  /** Fetch with bounded retries: exponential backoff, longer shared waits for rate limits. */
+  /**
+   * Fetch with a bounded number of tries. Between tries: exponential backoff with jitter;
+   * after a rate limit, a longer shared wait that is never shorter than the source's
+   * Retry-After. If the wait does not fit in the run's time budget the run fails instead
+   * of retrying early.
+   */
   async function fetchWithRetry(label: string, fetcher: () => Promise<FetchedPayload>): Promise<FetchedPayload> {
     let lastError = 'unknown error';
     for (let attempt = 1; attempt <= opts.fetchAttempts; attempt++) {
-      while (!aborted && deps.now() < sourcePausedUntil) {
-        await deps.sleep(Math.min(250, Math.max(1, sourcePausedUntil - deps.now())));
-      }
-      if (aborted) throw new Error('run aborted');
+      await takeSlot();
+      let caught: unknown;
       try {
+        stats.sourceRequests++;
         return await fetcher();
       } catch (err) {
+        caught = err;
         lastError = err instanceof Error ? err.message : String(err);
       }
       if (attempt < opts.fetchAttempts) {
-        const limited = isRateLimit(lastError);
-        const wait = limited ? opts.rateLimitBackoffMs * attempt : opts.backoffBaseMs * 2 ** (attempt - 1);
-        if (timeLeft() <= wait) break;
+        const limited = isRateLimit(caught, lastError);
+        const retryAfter = caught instanceof SourceError && caught.retryAfterMs && caught.retryAfterMs > 0 ? caught.retryAfterMs : 0;
+        let wait = limited
+          ? backoff(opts.rateLimitBackoffMs, opts.rateLimitMaxMs, attempt)
+          : backoff(opts.backoffBaseMs, opts.backoffMaxMs, attempt);
+        if (retryAfter > 0) {
+          stats.retryAfterHonored++;
+          if (retryAfter >= wait) wait = retryAfter + Math.round(random() * Math.min(1000, retryAfter / 10));
+        }
+        if (timeLeft() <= wait) {
+          lastError += ` (not retried: the ${Math.ceil(wait / 1000)} s wait does not fit in this run)`;
+          break;
+        }
         stats.unitFetchRetries++;
-        if (limited) {
-          stats.rateLimitWaits++;
+        if (limited || retryAfter > 0) {
+          if (limited) stats.rateLimitWaits++;
           sourcePausedUntil = Math.max(sourcePausedUntil, deps.now() + wait);
         } else {
           await deps.sleep(wait);

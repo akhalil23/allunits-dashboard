@@ -549,6 +549,8 @@ async function fetchWithRateLimitRetry(url: string, accessToken: string, maxAtte
     }
 
     lastRateLimitBody = await response.text();
+    const reportedRetryAfter = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
+    if (Number.isFinite(reportedRetryAfter) && reportedRetryAfter > 0) lastRateLimitBody = `[retry-after=${reportedRetryAfter}] ${lastRateLimitBody}`;
 
     if (attempt < maxAttempts - 1) {
       const retryAfterHeader = response.headers.get('retry-after');
@@ -847,6 +849,7 @@ serve(async (req) => {
       return new Response(JSON.stringify({
         error: 'Data source is temporarily rate-limited. Please retry in about a minute.',
         code: 'RATE_LIMITED',
+        retryAfterSeconds: Number(/\[retry-after=(\d+)\]/.exec(msg)?.[1] ?? 0) || null,
       }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

@@ -70,5 +70,5 @@ export function makeDeps(rpc: OrchestratorDeps["rpc"], o: DepOverrides = {}) {
   return { deps, unitCalls, logs, budgetCalls: () => budgetCalls };
 }
 /** Fast retry settings for tests (same logic, shorter waits). */
-export const FAST = { backoffBaseMs: 40, rateLimitBackoffMs: 150, heartbeatMs: 0, deadlineMs: 60000 };
+export const FAST = { backoffBaseMs: 40, backoffMaxMs: 400, rateLimitBackoffMs: 150, rateLimitMaxMs: 1200, fetchSpacingMs: 0, heartbeatMs: 0, deadlineMs: 60000 };
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

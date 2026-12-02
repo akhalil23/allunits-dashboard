@@ -1,7 +1,7 @@
 // Failure simulations for the monthly snapshot pipeline.
 // Run against the isolated local database only — see README.md in this folder.
 import { assert, assertEquals, assertMatch, assertNotEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { runMonthlyRefresh } from "../../functions/monthly-refresh/orchestrator.ts";
+import { runMonthlyRefresh, SourceError } from "../../functions/monthly-refresh/orchestrator.ts";
 import { resolveActivePublication } from "../../functions/get-snapshot/publication.ts";
 import { budgetPayload, FAST, makeDeps, restFor, rpcOf, sleep, sqlFor, unitPayload, UNITS } from "./harness.ts";
 
@@ -162,6 +162,100 @@ Deno.test("05 Google Sheets rate limiting: transient limits are retried, persist
   r = await runMonthlyRefresh(t.deps, { ...FAST });
   assertEquals(r.ok, false); assertMatch(r.error!, /cached copy/);
   await assertPreviousSnapshotServed("05c cached (stale) unit payload");
+});
+
+Deno.test("05d request pacing keeps a run under the source quota", opts, async () => {
+  await reset();
+  const starts: number[] = [];
+  const t = makeDeps(rpc, {
+    fetchBudget: () => { starts.push(Date.now()); return Promise.resolve(budgetPayload()); },
+    fetchUnit: (u) => { starts.push(Date.now()); return Promise.resolve(unitPayload(u)); },
+  });
+  const r = await runMonthlyRefresh(t.deps, { ...FAST, fetchSpacingMs: 40, fetchConcurrency: 3 });
+  assertEquals(r.ok, true, r.error);
+  assertEquals(starts.length, 27); assertEquals(r.stats.sourceRequests, 27, "one request per unit plus the budget, no repeats");
+  const gaps = starts.slice(1).map((s, i) => s - starts[i]);
+  assert(Math.min(...gaps) >= 35, `fetches start at least one spacing apart even with 3 workers (smallest gap ${Math.min(...gaps)} ms)`);
+  // Busiest 1-second window: at most 1000/40 = 25 starts (plus one at the edge).
+  const busiest = Math.max(...starts.map((s) => starts.filter((x) => x >= s && x < s + 1000).length));
+  assert(busiest <= 26, `request rate is capped (busiest second had ${busiest} starts)`);
+  await assertPublishedCurrent("05d");
+});
+
+Deno.test("05e Retry-After is respected, backoff is exponential, jittered and bounded", opts, async () => {
+  // The source asks for 600 ms: no fetch of any unit starts before that, although the configured backoff is far shorter.
+  await reset();
+  let limitedAt = 0; let earliestAfter = Infinity;
+  let t = makeDeps(rpc, { fetchUnit: (u, call) => {
+    if (u === UNITS[5] && call === 1) { limitedAt = Date.now(); return Promise.reject(new SourceError("Data source is temporarily rate-limited.", { rateLimited: true, retryAfterMs: 600 })); }
+    if (limitedAt) earliestAfter = Math.min(earliestAfter, Date.now() - limitedAt);
+    return Promise.resolve(unitPayload(u));
+  } });
+  let r = await runMonthlyRefresh(t.deps, { ...FAST, rateLimitBackoffMs: 20, fetchConcurrency: 1 });
+  assertEquals(r.ok, true, r.error);
+  assert(earliestAfter >= 595, `no fetch before Retry-After elapsed (first one after ${earliestAfter} ms)`);
+  assertEquals(r.stats.retryAfterHonored, 1); assertEquals(t.unitCalls[UNITS[5]], 2);
+  await assertPublishedCurrent("05e retry-after");
+
+  // A Retry-After that does not fit in the run's time budget: the run fails at once instead of retrying early.
+  await reset();
+  t = makeDeps(rpc, { fetchUnit: (u) => u === UNITS[5] ? Promise.reject(new SourceError("Data source is temporarily rate-limited.", { rateLimited: true, retryAfterMs: 3_600_000 })) : Promise.resolve(unitPayload(u)) });
+  const began = Date.now();
+  r = await runMonthlyRefresh(t.deps, { ...FAST, fetchConcurrency: 1 });
+  assertEquals(r.ok, false); assertMatch(r.error!, /does not fit in this run/);
+  assertEquals(t.unitCalls[UNITS[5]], 1, "not retried before the requested time");
+  assert(Date.now() - began < 5000, "the run does not sit waiting");
+  await assertPreviousSnapshotServed("05e retry-after too long");
+
+  // Jitter and ceiling: with jitter 0 the wait is half of min(max, base * 2^(n-1)); with jitter ~1 it is all of it.
+  for (const [jitter, expected] of [[0, [50, 100, 150, 150]], [0.999999, [100, 200, 300, 300]]] as const) {
+    await reset();
+    const calls: number[] = [];
+    t = makeDeps(rpc, { fetchUnit: (u) => { if (u !== UNITS[0]) return Promise.resolve(unitPayload(u)); calls.push(Date.now()); return Promise.reject(new SourceError("rate-limited", { rateLimited: true })); } });
+    t.deps.random = () => jitter;
+    r = await runMonthlyRefresh(t.deps, { ...FAST, fetchConcurrency: 1, fetchAttempts: 5, rateLimitBackoffMs: 100, rateLimitMaxMs: 300 });
+    assertEquals(r.ok, false);
+    assertEquals(calls.length, 5, "bounded: exactly 5 tries");
+    const waits = calls.slice(1).map((c, i) => c - calls[i]);
+    waits.forEach((w, i) => assert(w >= expected[i] - 5 && w <= expected[i] + 120, `jitter ${jitter}: wait ${i + 1} was ${w} ms, expected about ${expected[i]} ms`));
+  }
+  await assertPreviousSnapshotServed("05e bounded backoff");
+});
+
+Deno.test("05f a source that stays rate-limited cannot cause a request loop", opts, async () => {
+  await reset();
+  const cur = await currentMonth();
+  // Every unit is refused. One run makes: 1 budget request + at most fetchAttempts per unit that was started.
+  const t = makeDeps(rpc, { fetchUnit: () => Promise.reject(new SourceError("Data source is temporarily rate-limited.", { rateLimited: true })) });
+  const r = await runMonthlyRefresh(t.deps, { ...FAST, fetchConcurrency: 3 });
+  assertEquals(r.ok, false);
+  const unitRequests = Object.values(t.unitCalls).reduce((a, b) => a + b, 0);
+  assert(unitRequests <= 9, `at most 3 units x 3 tries before the run stops (made ${unitRequests})`);
+  assertEquals(r.stats.sourceRequests, unitRequests + 1);
+  assert(Object.keys(t.unitCalls).length <= 3, "the remaining 23 units are never requested once one unit has failed");
+  // Nothing starts another run until the scheduled retry time, however often the recovery check runs.
+  const st = await state();
+  assertEquals(st.current_status, "pending_retry");
+  const minutes = (new Date(st.next_retry_at).getTime() - Date.now()) / 60000;
+  assert(minutes > 29 && minutes < 31, `next retry is 30 minutes away, got ${minutes}`);
+  for (let i = 0; i < 5; i++) assertEquals(await tick(), false, "recovery check does not start a run before the retry time");
+  // A duplicate trigger while a run holds the lease makes no source request at all.
+  await reset();
+  let release: () => void = () => {}; const gate = new Promise<void>((res) => { release = res; });
+  const first = makeDeps(rpc, { fetchUnit: async (u) => { await gate; return unitPayload(u); } });
+  const running = runMonthlyRefresh(first.deps, { ...FAST });
+  await sleep(300);
+  const dup = makeDeps(rpc);
+  const d = await runMonthlyRefresh(dup.deps, { ...FAST, triggeredBy: "cron-retry" });
+  assertEquals(d.skipped, true); assertEquals(d.stats.sourceRequests, 0); assertEquals(dup.budgetCalls(), 0);
+  release();
+  assertEquals((await running).ok, true);
+  // Once the month is published, later triggers make no source request either.
+  const again = makeDeps(rpc);
+  const a = await runMonthlyRefresh(again.deps, { ...FAST, triggeredBy: "cron-retry" });
+  assertEquals(a.skipped, true); assertEquals(a.stats.sourceRequests, 0);
+  assertEquals(await tick(), false);
+  assertEquals((await attempts(cur)).length, 1, "skipped triggers are not recorded as attempts");
 });
 
 Deno.test("06 missing or invalid budget: no budget-less publication", opts, async () => {

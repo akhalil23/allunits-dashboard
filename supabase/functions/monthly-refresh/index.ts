@@ -15,7 +15,7 @@
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { runMonthlyRefresh, type FetchedPayload, type OrchestratorDeps } from "./orchestrator.ts";
+import { runMonthlyRefresh, SourceError, type FetchedPayload, type OrchestratorDeps } from "./orchestrator.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -39,7 +39,11 @@ async function callInternal(fnName: string, body: any, baseUrl: string, serviceK
     const text = await resp.text();
     let json: any = null;
     try { json = text ? JSON.parse(text) : null; } catch { /* ignore */ }
-    return { ok: resp.ok, status: resp.status, json, bytes: new TextEncoder().encode(text).length };
+    const retryAfter = Number.parseInt(resp.headers.get('retry-after') ?? '', 10);
+    return {
+      ok: resp.ok, status: resp.status, json, bytes: new TextEncoder().encode(text).length,
+      retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -109,7 +113,13 @@ serve(async (req) => {
   /** Fetches one source payload through the existing fetcher functions (unchanged). */
   async function fetchSource(fnName: string, body: unknown): Promise<FetchedPayload> {
     const r = await callInternal(fnName, body, SUPABASE_URL, SERVICE_KEY);
-    if (!r.ok || !r.json || r.json.error) throw new Error(r.json?.error ?? `HTTP ${r.status}`);
+    if (!r.ok || !r.json || r.json.error) {
+      const seconds = Number(r.json?.retryAfterSeconds ?? r.retryAfterSeconds);
+      throw new SourceError(r.json?.error ?? `HTTP ${r.status}`, {
+        rateLimited: r.status === 429 || r.json?.code === 'RATE_LIMITED',
+        retryAfterMs: Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 3600) * 1000 : undefined,
+      });
+    }
     return { payload: r.json, bytes: r.bytes };
   }
 
