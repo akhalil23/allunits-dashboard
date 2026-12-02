@@ -41,6 +41,8 @@ export interface OrchestratorDeps {
   sleep(ms: number): Promise<void>;
   now(): number;
   log(message: string): void;
+  /** Extra measurements (response codes, memory) stored with a failed attempt. */
+  diagnostics?(): Record<string, unknown>;
   /** Source of jitter in [0, 1); defaults to Math.random. */
   random?(): number;
 }
@@ -198,7 +200,10 @@ export async function runMonthlyRefresh(deps: OrchestratorDeps, partial: Partial
       deps.log(`run ${attemptId}: lease lost, leaving all records to the current owner`);
       return finish({ ok: false, leaseLost: true, month, publicationId, attemptId, leaseEpoch, error: `Lease lost: ${error}` });
     }
-    const failed = await call('snapshot_fail_run', { p_lease_token: lease, p_error: error, p_details: details });
+    stats.durationMs = deps.now() - startedAt;
+    let extra: Record<string, unknown> = {};
+    try { extra = deps.diagnostics?.() ?? {}; } catch { /* measurements are optional */ }
+    const failed = await call('snapshot_fail_run', { p_lease_token: lease, p_error: error, p_details: { ...details, stats: { ...stats }, ...extra } });
     if (isLeaseError(failed.error)) {
       return finish({ ok: false, leaseLost: true, month, publicationId, attemptId, leaseEpoch, error: `Lease lost: ${error}` });
     }

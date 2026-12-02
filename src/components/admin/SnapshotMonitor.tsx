@@ -108,6 +108,16 @@ export default function SnapshotMonitor() {
             </div>
           </div>
 
+          {state?.current_status === 'failed' && (
+            <div role="alert" className="rounded-lg border border-rose-500/50 bg-rose-500/15 p-3 text-sm text-rose-700 dark:text-rose-200 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>
+                <strong>Automatic retries have stopped.</strong> This month's snapshot was not published after the maximum number of automatic attempts.
+                Dashboards keep showing the {pub?.month ?? 'previous'} snapshot. Check the last error below, then use Force Refresh to start a new run.
+              </span>
+            </div>
+          )}
+
           {state?.last_error && (
             <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />

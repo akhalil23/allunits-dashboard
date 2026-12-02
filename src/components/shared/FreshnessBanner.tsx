@@ -73,8 +73,15 @@ export default function FreshnessBanner({ compact = false }: FreshnessBannerProp
     tone = 'warn';
     Icon = Loader2;
   } else if (servingEarlierMonth) {
-    statusLine = `Showing the ${formatSnapshotMonth(pub.month)} snapshot (published ${formatFreshnessTimestamp(lastUpdate)}). The ${formatSnapshotMonth(pub.current_month)} update has not been published yet${status === 'failed' ? '.' : ' and will be retried automatically.'}`;
-    tone = 'warn';
+    const shown = `Showing the ${formatSnapshotMonth(pub.month)} snapshot (published ${formatFreshnessTimestamp(lastUpdate)}).`;
+    if (status === 'failed') {
+      // Automatic retries have reached their limit: nothing more happens until an administrator acts.
+      statusLine = `${shown} The ${formatSnapshotMonth(pub.current_month)} update failed and automatic retries have stopped.${isAdmin ? ' Action needed: start it from Admin → Snapshot Monitor (Force Refresh).' : ' The administrators have been alerted in the dashboard.'}`;
+      tone = 'err';
+    } else {
+      statusLine = `${shown} The ${formatSnapshotMonth(pub.current_month)} update has not been published yet and will be retried automatically.`;
+      tone = 'warn';
+    }
     Icon = AlertTriangle;
   } else if (status === 'in_progress') {
     statusLine = `Monthly refresh in progress. Last successful update: ${formatFreshnessTimestamp(lastUpdate)}.`;

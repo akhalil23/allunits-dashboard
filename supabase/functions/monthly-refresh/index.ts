@@ -110,9 +110,29 @@ serve(async (req) => {
     }
   } catch { /* empty or invalid body: defaults apply */ }
 
+  // Run measurements (reported in the log and in the response; they change nothing in the run).
+  const sourceResponses: Record<string, number> = {};
+  const count = (key: string) => { sourceResponses[key] = (sourceResponses[key] ?? 0) + 1; };
+  const memory = { peakRssBytes: 0, peakHeapUsedBytes: 0 };
+  const sampleMemory = () => {
+    try {
+      const m = Deno.memoryUsage();
+      memory.peakRssBytes = Math.max(memory.peakRssBytes, m.rss);
+      memory.peakHeapUsedBytes = Math.max(memory.peakHeapUsedBytes, m.heapUsed);
+    } catch { /* not measurable in this runtime */ }
+  };
+
   /** Fetches one source payload through the existing fetcher functions (unchanged). */
   async function fetchSource(fnName: string, body: unknown): Promise<FetchedPayload> {
-    const r = await callInternal(fnName, body, SUPABASE_URL, SERVICE_KEY);
+    let r: Awaited<ReturnType<typeof callInternal>>;
+    try {
+      r = await callInternal(fnName, body, SUPABASE_URL, SERVICE_KEY);
+    } catch (err) {
+      count(err instanceof Error && err.name === 'AbortError' ? 'timeout' : 'network_error');
+      throw err;
+    }
+    sampleMemory();
+    count(r.json?.code ? `${r.status} ${r.json.code}` : r.json?.error ? `${r.status} error` : String(r.status));
     if (!r.ok || !r.json || r.json.error) {
       const seconds = Number(r.json?.retryAfterSeconds ?? r.retryAfterSeconds);
       throw new SourceError(r.json?.error ?? `HTTP ${r.status}`, {
@@ -133,12 +153,16 @@ serve(async (req) => {
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     now: () => Date.now(),
     log: (message) => console.log(`[monthly-refresh] ${message}`),
+    diagnostics: () => { sampleMemory(); return { sourceResponses: { ...sourceResponses }, ...memory }; },
   };
 
   try {
     const result = await runMonthlyRefresh(deps, { triggeredBy });
     if (!result.ok) console.error(`[monthly-refresh] not published: ${result.error}`);
-    return new Response(JSON.stringify(result), {
+    sampleMemory();
+    const measurements = { sourceResponses, ...memory };
+    console.log(`[monthly-refresh] measurements ${JSON.stringify({ ok: result.ok, skipped: result.skipped ?? false, month: result.month, attemptId: result.attemptId, units: result.units, stats: result.stats, ...measurements })}`);
+    return new Response(JSON.stringify({ ...result, measurements }), {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (err) {

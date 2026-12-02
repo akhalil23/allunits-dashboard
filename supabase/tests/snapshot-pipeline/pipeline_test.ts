@@ -233,6 +233,9 @@ Deno.test("05f a source that stays rate-limited cannot cause a request loop", op
   assert(unitRequests <= 9, `at most 3 units x 3 tries before the run stops (made ${unitRequests})`);
   assertEquals(r.stats.sourceRequests, unitRequests + 1);
   assert(Object.keys(t.unitCalls).length <= 3, "the remaining 23 units are never requested once one unit has failed");
+  const recorded = (await attempts(cur))[0].details.failure;
+  assertEquals(recorded.stats.sourceRequests, r.stats.sourceRequests, "request count is stored with the failed attempt");
+  assert(recorded.stats.durationMs > 0 && recorded.stats.rateLimitWaits >= 1, "duration and rate-limit waits are stored with the failed attempt");
   // Nothing starts another run until the scheduled retry time, however often the recovery check runs.
   const st = await state();
   assertEquals(st.current_status, "pending_retry");
