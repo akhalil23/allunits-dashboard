@@ -15,6 +15,10 @@
 
 ## Security hardening staging (SP Hub 2.0 Phase 1)
 
-- Changes awaiting deployment approval live under `security/phase1/candidate/` mirroring real paths, with database scripts unapplied; never place them in `supabase/functions`, `src` or a migration before approval. Why: saved functions and migrations can reach the one live backend.
+- Step A is live; `security/phase1/candidate/` is the record of what was deployed. Changes still awaiting approval (`candidate-sign-in/`, any later phase) stay under `security/` mirroring real paths with database scripts unapplied, never in `supabase/functions`, `src` or a migration. Why: saved functions and migrations reach the one live backend.
+- Every backend function resolves the caller through `supabase/functions/_shared/authz.ts` and lists the roles it serves; source fetchers accept only the service key. Why: the live access matrix was verified against exactly this rule.
+- Never restore the pre-Step-A function versions or the retired `dashboard-login`/`seed-*` functions as a rollback; correct forward. Why: both reopen closed gaps or fixed credentials.
+- Compare production structure with `supabase/tests/authorization/fingerprint.sql` before a backend deployment. Why: candidates are tested against a reconstruction of that structure.
+- The authorization suite's "before" stack and overlays were built from commit `622729d` (pre-Step-A); adapt `setup.sh`/`overlay.sh` before re-running it on the current tree. Why: the project itself now holds the hardened code.
 - Authorization tests run only against the local stack in `supabase/tests/authorization` (structure export, synthetic accounts, outbound requests blocked). Why: preview shares the production backend, so it is not an isolated environment.
 - Deploy Phase 1 access hardening in the order functions, database script, app, retire legacy functions, and keep `candidate-sign-in` separate. Why: only that order and split were tested in mixed states.
