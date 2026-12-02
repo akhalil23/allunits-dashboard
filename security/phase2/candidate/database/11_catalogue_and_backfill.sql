@@ -23,6 +23,8 @@ INSERT INTO public.access_capabilities (code, workspace, description, all_only) 
  ('university.audit.read','university','Read the University access audit',true),
  ('university.period.read','university','See the active reporting period',false),
  ('university.unit_data.read','university','Read unit strategic plan data',false),
+ ('university.unit_view.read','university','Open the dashboard of one unit',false),
+ ('university.unit_reports.read','university','Read per-unit reports',false),
  ('university.budget.read','university','Read budget data',false),
  ('university.summaries.read','university','Read executive summaries',false),
  ('university.reports.read','university','Read published reports',false),
@@ -52,11 +54,11 @@ INSERT INTO public.access_roles (code, workspace, name, legacy_role, scope_types
 INSERT INTO public.access_role_capabilities (role_code, capability_code)
 SELECT r, c FROM (VALUES
  ('platform_admin', ARRAY['platform.accounts.manage','platform.credentials.issue','platform.grants.manage','platform.sync.monitor','platform.sync.start','platform.requests.manage','platform.audit.read']),
- ('university_admin', ARRAY['university.grants.manage','university.audit.read','university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.reports.manage','university.tracker.read','university.tracker.capture','university.sessions.own','university.sessions.read_all','university.advisor.use']),
- ('university_executive_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.tracker.read','university.tracker.capture','university.sessions.own','university.advisor.use']),
+ ('university_admin', ARRAY['university.grants.manage','university.audit.read','university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.reports.manage','university.tracker.read','university.tracker.capture','university.sessions.own','university.sessions.read_all','university.advisor.use','university.unit_view.read','university.unit_reports.read']),
+ ('university_executive_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.tracker.read','university.tracker.capture','university.sessions.own','university.advisor.use','university.unit_reports.read']),
  ('university_board_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.tracker.read','university.tracker.capture','university.sessions.own','university.advisor.use']),
- ('university_pillar_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.sessions.own']),
- ('university_unit_viewer', ARRAY['university.period.read','university.unit_data.read','university.reports.read','university.sessions.own']),
+ ('university_pillar_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.sessions.own','university.unit_reports.read']),
+ ('university_unit_viewer', ARRAY['university.period.read','university.unit_data.read','university.reports.read','university.sessions.own','university.unit_view.read','university.unit_reports.read']),
  ('healthcare_admin', ARRAY['healthcare.grants.manage','healthcare.audit.read','healthcare.data.read','healthcare.data.manage','healthcare.advisor.use']),
  ('healthcare_executive_viewer', ARRAY['healthcare.data.read','healthcare.advisor.use']),
  ('healthcare_viewer', ARRAY['healthcare.data.read','healthcare.advisor.use'])
@@ -116,6 +118,8 @@ CREATE FUNCTION public.access_shadow_report() RETURNS TABLE (user_id uuid, decis
       ('university.summaries',   l.roles && '{admin,university_viewer,board_member,pillar_champion}', public.access_internal_can(l.user_id, 'university.summaries.read', 'all', NULL)),
       ('university.tracker',     l.roles && '{admin,university_viewer,board_member}', public.access_internal_can(l.user_id, 'university.tracker.read', 'all', NULL)),
       ('university.advisor',     l.roles && '{admin,university_viewer,board_member}', public.access_internal_can(l.user_id, 'university.advisor.use', 'all', NULL)),
+      ('university.unit_reports',  l.roles && '{admin,university_viewer,pillar_champion}', public.access_internal_can(l.user_id, 'university.unit_reports.read', 'all', NULL)),
+      ('university.every_unit_view', l.roles && '{admin}', public.access_internal_can(l.user_id, 'university.unit_view.read', 'all', NULL)),
       ('university.reports.manage', l.roles && '{admin}', public.access_internal_can(l.user_id, 'university.reports.manage', 'all', NULL)),
       ('university.sessions.read_all', l.roles && '{admin}', public.access_internal_can(l.user_id, 'university.sessions.read_all', 'all', NULL)),
       ('healthcare.read',        l.roles && '{admin,healthcare_admin,healthcare_executive,healthcare_viewer}', public.access_internal_can(l.user_id, 'healthcare.data.read', 'all', NULL)),
@@ -125,6 +129,14 @@ CREATE FUNCTION public.access_shadow_report() RETURNS TABLE (user_id uuid, decis
     SELECT l.user_id, 'university.unit:' || r.unit_id,
            l.roles && '{admin,university_viewer,board_member,pillar_champion}' OR r.unit_id = ANY (l.units),
            public.access_internal_can(l.user_id, 'university.unit_data.read', 'unit', r.unit_id)
+      FROM legacy l CROSS JOIN public.snapshot_unit_registry r WHERE r.is_active
+    UNION ALL  -- opening one unit's dashboard: administrators, and a unit account for its own unit
+    SELECT l.user_id, 'university.unit_view:' || r.unit_id, l.roles && '{admin}' OR r.unit_id = ANY (l.units),
+           public.access_internal_can(l.user_id, 'university.unit_view.read', 'unit', r.unit_id)
+      FROM legacy l CROSS JOIN public.snapshot_unit_registry r WHERE r.is_active
+    UNION ALL  -- per-unit reports: every reader except the Board; a unit account for its own unit
+    SELECT l.user_id, 'university.unit_reports:' || r.unit_id, l.roles && '{admin,university_viewer,pillar_champion}' OR r.unit_id = ANY (l.units),
+           public.access_internal_can(l.user_id, 'university.unit_reports.read', 'unit', r.unit_id)
       FROM legacy l CROSS JOIN public.snapshot_unit_registry r WHERE r.is_active)
   SELECT c.user_id, c.decision, c.legacy, c.entitlement FROM checks c WHERE c.legacy IS DISTINCT FROM c.entitlement
 $f$;

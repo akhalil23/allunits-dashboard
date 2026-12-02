@@ -394,7 +394,7 @@ Deno.test("16 reading the access tables: own grants only; administrators see the
   const mine = await as<{ user_id: string }>(after, user("t_unit_gsr"), "SELECT DISTINCT user_id FROM public.access_grants");
   assertEquals(mine.error, null); assertEquals(mine.rows.map((r) => r.user_id), [id.t_unit_gsr]);
   for (const t of ["access_audit", "access_reviews", "access_review_items", "access_pending_grants", "access_settings", "access_capabilities", "access_roles", "access_role_capabilities", "access_scope_types"]) assertEquals(await count(user("t_unit_gsr"), t), 0, t);
-  assertEquals(await count(user("t_hc_admin"), "access_capabilities"), 25);
+  assertEquals(await count(user("t_hc_admin"), "access_capabilities"), 27);
   const ws = async (n: string) => (await as<{ w: string }>(after, user(n), "SELECT DISTINCT r.workspace w FROM public.access_grants g JOIN public.access_roles r ON r.code = g.role_code ORDER BY 1")).rows.map((r) => r.w);
   assertEquals(await ws("t_hc_admin"), ["healthcare"]); assertEquals(await ws("t_admin"), ["healthcare", "platform", "university"]);
   const aw = async (n: string) => (await as<{ w: string }>(after, user(n), "SELECT DISTINCT workspace w FROM public.access_audit ORDER BY 1")).rows.map((r) => r.w);
@@ -439,7 +439,8 @@ Deno.test("16b backend function: the actor is always the verified caller; refusa
   const rv = await call(tAdmin, { action: "revoke", grant_id: ok.body.result.grant_id, reason: "test end" }); assertEquals(rv.status, 200);
   // an administrator who must set a new password can administer nothing, even with a valid token
   await sql(after, "INSERT INTO public.account_credentials (user_id, must_change_password) VALUES ($1, true) ON CONFLICT (user_id) DO UPDATE SET must_change_password = true", [id.t_admin]);
-  assertEquals((await call(tAdmin, g)).status, 403); assertEquals((await call(tAdmin, { action: "me" })).body.grants, []);
+  assertEquals((await call(tAdmin, g)).status, 403);
+  const pendingMe = await call(tAdmin, { action: "me" }); assertEquals([pendingMe.status, pendingMe.body.code], [403, "password_change_required"]);
   await sql(after, "DELETE FROM public.account_credentials WHERE user_id = $1", [id.t_admin]);
   // a suspended administrator and an expired token
   assertEquals((await call(await tokenOf("t_inactive_admin"), g)).status, 403);

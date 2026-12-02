@@ -385,6 +385,33 @@ BEGIN
   RETURN jsonb_build_object('status', 'closed');
 END $f$;
 
+-- Switches an administrator may change. 'enforcement' is never changed here; only a cut-over script sets it.
+CREATE FUNCTION public.access_set_setting(_actor uuid, _key text, _on boolean) RETURNS jsonb
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('access_grants'));
+  IF _key IS NULL OR _key NOT IN ('multi_grant_enabled', 'two_person_platform_admin') OR _on IS NULL THEN RAISE EXCEPTION 'unknown_setting' USING ERRCODE = 'P0001'; END IF;
+  IF _actor IS NULL OR NOT public.access_internal_can(_actor, 'platform.grants.manage', 'all', NULL) THEN RAISE EXCEPTION 'not_authorized_for_workspace' USING ERRCODE = 'P0001'; END IF;
+  IF _key = 'two_person_platform_admin' AND _on AND public.access_internal_other_admins('platform_admin', _actor) = 0 THEN
+    RAISE EXCEPTION 'second_administrator_needed' USING ERRCODE = 'P0001'; END IF;
+  UPDATE public.access_settings SET value = to_jsonb(_on), updated_at = now() WHERE key = _key;
+  INSERT INTO public.access_audit (actor, action, workspace, detail) VALUES (_actor, 'setting_changed', 'platform', jsonb_build_object('key', _key, 'on', _on));
+  RETURN jsonb_build_object('status', 'saved', 'key', _key, 'on', _on);
+END $f$;
+
+-- The people an administrator can name when granting: identifier, username and display name only
+-- (never the sign-in address). Answers nothing to a caller who manages neither grants nor accounts.
+CREATE FUNCTION public.access_directory() RETURNS TABLE (user_id uuid, username text, display_name text, suspended boolean)
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT p.user_id, p.username, p.display_name, coalesce(s.suspended, false)
+    FROM public.profiles p LEFT JOIN public.access_account_state s ON s.user_id = p.user_id
+   WHERE public.access_internal_can(auth.uid(), 'platform.accounts.manage', 'all', NULL)
+      OR public.access_internal_can(auth.uid(), 'platform.grants.manage', 'all', NULL)
+      OR public.access_internal_can(auth.uid(), 'university.grants.manage', 'all', NULL)
+      OR public.access_internal_can(auth.uid(), 'healthcare.grants.manage', 'all', NULL)
+   ORDER BY p.username
+$f$;
+
 -- 7. Rules: who may read the access tables -----------------------------------------------------------
 CREATE FUNCTION public.access_can_read_workspace(_workspace text) RETURNS boolean
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
@@ -395,6 +422,24 @@ CREATE FUNCTION public.access_self_ok() RETURNS boolean
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$ SELECT public.access_internal_account_ok(auth.uid()) $f$;
 CREATE FUNCTION public.access_self_can(_capability text) RETURNS boolean
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$ SELECT public.access_internal_can(auth.uid(), _capability, 'all', NULL) $f$;
+-- More rule-facing helpers; like the two above they only ever answer about the caller's own account.
+CREATE FUNCTION public.access_self_holds(_capability text) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT public.access_internal_account_ok(auth.uid()) AND EXISTS (
+    SELECT 1 FROM public.access_grants g JOIN public.access_role_capabilities rc ON rc.role_code = g.role_code AND rc.capability_code = _capability
+      JOIN public.access_capabilities c ON c.code = rc.capability_code
+     WHERE g.user_id = auth.uid() AND g.revoked_at IS NULL AND (g.valid_until IS NULL OR g.valid_until > now())
+       AND (g.scope_type = 'all' OR NOT c.all_only)) $f$;
+CREATE FUNCTION public.access_self_can_scope(_capability text, _scope_type text, _scope_id text) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT public.access_internal_can(auth.uid(), _capability, _scope_type, _scope_id) $f$;
+-- For the backend only: the account exists, is not suspended and holds at least one current grant.
+-- Deliberately ignores the password state, so a person who must set a new password can still do so.
+CREATE FUNCTION public.access_account_usable(_user uuid) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT _user IS NOT NULL AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.user_id = _user)
+     AND NOT EXISTS (SELECT 1 FROM public.access_account_state s WHERE s.user_id = _user AND s.suspended)
+     AND EXISTS (SELECT 1 FROM public.access_grants g WHERE g.user_id = _user AND g.revoked_at IS NULL AND (g.valid_until IS NULL OR g.valid_until > now())) $f$;
 CREATE POLICY "Administrators read the catalogue" ON public.access_capabilities FOR SELECT TO authenticated
   USING ((SELECT public.access_can_read_workspace('platform') OR public.access_can_read_workspace('university') OR public.access_can_read_workspace('healthcare')));
 CREATE POLICY "Administrators read the catalogue" ON public.access_roles FOR SELECT TO authenticated
@@ -423,9 +468,9 @@ CREATE POLICY "Review items of the own workspace" ON public.access_review_items 
 DO $$ DECLARE f record; BEGIN
   FOR f IN SELECT p.oid::regprocedure AS sig, p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'access\_%' LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', f.sig);
-    IF f.proname IN ('access_can', 'access_scopes', 'access_my_entitlements', 'access_legacy_role', 'access_self_ok', 'access_self_can', 'access_can_read_workspace') THEN
+    IF f.proname IN ('access_can', 'access_scopes', 'access_my_entitlements', 'access_legacy_role', 'access_self_ok', 'access_self_can', 'access_can_read_workspace', 'access_directory', 'access_self_holds', 'access_self_can_scope') THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', f.sig);
-    ELSIF f.proname IN ('access_grant', 'access_decide_pending', 'access_revoke', 'access_set_suspended', 'access_review_open', 'access_review_decide', 'access_review_close') THEN
+    ELSIF f.proname IN ('access_grant', 'access_decide_pending', 'access_revoke', 'access_set_suspended', 'access_review_open', 'access_review_decide', 'access_review_close', 'access_set_setting', 'access_account_usable') THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f.sig);
     END IF;
   END LOOP; END $$;

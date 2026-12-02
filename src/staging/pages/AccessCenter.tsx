@@ -11,9 +11,8 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { CAPABILITIES, GRANTABLE_SCOPES, ROLE, ROLES, WORKSPACE_LABEL, type ScopeType, type Workspace } from '../catalogue';
-import { can, decidePending, grant, reviewClose, reviewDecide, reviewOpen, revoke, setSuspended, type Grant } from '../engine';
+import { can, type Grant } from '../engine';
 import { useStaging } from '../store';
-import { PEOPLE, personName } from '../synthetic';
 
 const SCOPE_NAME: Record<ScopeType, string> = { all: 'Whole workspace', unit: 'One unit', pillar: 'One pillar', hc_goal: 'One Healthcare goal' };
 const scopeText = (g: { scopeType: ScopeType; scopeId: string | null }) => (g.scopeType === 'all' ? 'Whole workspace' : `${g.scopeType === 'unit' ? 'Unit' : g.scopeType === 'pillar' ? 'Pillar' : 'Goal'} ${g.scopeId}`);
@@ -38,7 +37,7 @@ function ReasonDialog({ ask, onClose }: { ask: Ask; onClose: () => void }) {
 }
 
 function GrantDialog({ workspace, target, onClose }: { workspace: Workspace; target: string | null; onClose: () => void }) {
-  const { state, me, act } = useStaging();
+  const { state, ops, nameOf: personName } = useStaging();
   const roles = ROLES.filter((r) => r.workspace === workspace);
   const [role, setRole] = useState(roles[0].code);
   const [scopeType, setScopeType] = useState<ScopeType>(roles[0].scopeTypes[0]);
@@ -47,8 +46,8 @@ function GrantDialog({ workspace, target, onClose }: { workspace: Workspace; tar
   const [reason, setReason] = useState('');
   const pickRole = (code: string) => { setRole(code); setScopeType(ROLE[code].scopeTypes[0]); setScopeId(''); };
   const options = scopeType === 'unit' ? state.units : scopeType === 'pillar' ? ['PI', 'PII', 'PIII', 'PIV', 'PV'] : state.hcGoals;
-  const submit = () => {
-    const ok = act(`Access granted to ${personName(target)}`, (s) => grant(s, me, target!, role, scopeType, scopeType === 'all' ? null : scopeId, until ? new Date(`${until}T23:59:59`).getTime() : null, reason));
+  const submit = async () => {
+    const ok = await ops.grant(target!, role, scopeType, scopeType === 'all' ? null : scopeId, until ? new Date(`${until}T23:59:59`).getTime() : null, reason);
     if (ok) { setReason(''); setUntil(''); onClose(); }
   };
   return (
@@ -77,7 +76,7 @@ function GrantDialog({ workspace, target, onClose }: { workspace: Workspace; tar
 }
 
 export default function AccessCenter() {
-  const { state, me, act, update } = useStaging();
+  const { state, me, ops, people, nameOf: personName, mode } = useStaging();
   const [params, setParams] = useSearchParams();
   const mine = (['platform', 'university', 'healthcare'] as const).filter((w) => can(state, me, `${w}.grants.manage`));
   const [ask, setAsk] = useState<Ask>(null);
@@ -90,7 +89,7 @@ export default function AccessCenter() {
   }
   const ws = (mine as readonly string[]).includes(params.get('workspace') ?? '') ? (params.get('workspace') as Workspace) : mine[0];
   const setWs = (w: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('workspace', w); return n; }, { replace: true });
-  const wsGrants = state.grants.filter((g) => ROLE[g.role].workspace === ws);
+  const wsGrants = state.grants.filter((g) => ROLE[g.role]?.workspace === ws);
   const isPlatformAdmin = can(state, me, 'platform.accounts.manage');
   const audit = can(state, me, `${ws}.audit.read`) ? state.audit.filter((a) => a.workspace === ws).slice().reverse() : [];
   const reviews = state.reviews.filter((r) => r.workspace === ws).slice().reverse();
@@ -121,12 +120,12 @@ export default function AccessCenter() {
           {pending.map((p) => (
             <div key={p.id} className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex flex-wrap items-center gap-3 text-sm">
               <span className="flex-1 min-w-[200px]">Platform administrator requested for <b>{personName(p.userId)}</b> by {personName(p.requestedBy)} — needs a second Platform administrator.</span>
-              <Button size="sm" onClick={() => act('Request approved', (s) => decidePending(s, me, p.id, true))}>Approve</Button>
-              <Button size="sm" variant="outline" onClick={() => act('Request rejected', (s) => decidePending(s, me, p.id, false))}>Reject</Button>
+              <Button size="sm" onClick={() => ops.decidePending(p.id, true)}>Approve</Button>
+              <Button size="sm" variant="outline" onClick={() => ops.decidePending(p.id, false)}>Reject</Button>
             </div>
           ))}
           <ul className="space-y-2.5">
-            {PEOPLE.map((p) => {
+            {people.map((p) => {
               const gs = wsGrants.filter((g) => g.userId === p.id && isOpen(g));
               const suspended = state.suspended.includes(p.id);
               return (
@@ -139,7 +138,7 @@ export default function AccessCenter() {
                     <div className="flex gap-1.5">
                       <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={() => setGranting(p.id)}><Plus className="w-3.5 h-3.5" />Grant</Button>
                       {isPlatformAdmin && ws === 'platform' && (
-                        <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={() => setAsk({ title: suspended ? `Reactivate ${p.name}` : `Suspend ${p.name}`, description: suspended ? 'The account regains exactly the grants it still holds.' : 'The account loses all access at once. Its grants are kept, not deleted.', confirm: suspended ? 'Reactivate' : 'Suspend', run: (reason) => act(suspended ? 'Account reactivated' : 'Account suspended', (s) => setSuspended(s, me, p.id, !suspended, reason)) })}>
+                        <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={() => setAsk({ title: suspended ? `Reactivate ${p.name}` : `Suspend ${p.name}`, description: suspended ? 'The account regains exactly the grants it still holds.' : 'The account loses all access at once. Its grants are kept, not deleted.', confirm: suspended ? 'Reactivate' : 'Suspend', run: (reason) => ops.setSuspended(p.id, !suspended, reason) })}>
                           {suspended ? <UserCheck className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}{suspended ? 'Reactivate' : 'Suspend'}
                         </Button>
                       )}
@@ -150,7 +149,7 @@ export default function AccessCenter() {
                       {gs.map((g) => (
                         <span key={g.id} className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/50 pl-2.5 pr-1 py-1 text-xs">
                           <span><b className="font-medium">{ROLE[g.role].name}</b> · {scopeText(g)}{g.validUntil && <span className="text-amber-200"> · until {day(g.validUntil)}</span>}</span>
-                          <button aria-label={`Revoke ${ROLE[g.role].name} from ${p.name}`} className="p-1 rounded hover:bg-destructive/30 text-muted-foreground hover:text-foreground" onClick={() => setAsk({ title: `Revoke ${ROLE[g.role].name}`, description: `${p.name} loses this access on their next request.`, confirm: 'Revoke', run: (reason) => act('Access revoked', (s) => revoke(s, me, g.id, reason)) })}><X className="w-3.5 h-3.5" /></button>
+                          <button aria-label={`Revoke ${ROLE[g.role].name} from ${p.name}`} className="p-1 rounded hover:bg-destructive/30 text-muted-foreground hover:text-foreground" onClick={() => setAsk({ title: `Revoke ${ROLE[g.role].name}`, description: `${p.name} loses this access on their next request.`, confirm: 'Revoke', run: (reason) => ops.revoke(g.id, reason) })}><X className="w-3.5 h-3.5" /></button>
                         </span>
                       ))}
                     </div>
@@ -181,7 +180,7 @@ export default function AccessCenter() {
         <TabsContent value="reviews" className="mt-4 space-y-4">
           <div className="flex flex-wrap gap-2">
             <Input aria-label="Review title" placeholder="Review title, e.g. Spring 2027 review" value={reviewTitle} onChange={(e) => setReviewTitle(e.target.value)} className="max-w-xs h-9" />
-            <Button size="sm" className="h-9 gap-1.5" onClick={() => { if (act('Access review opened', (s) => reviewOpen(s, me, ws, reviewTitle))) setReviewTitle(''); }}><ClipboardCheck className="w-4 h-4" />Open a review</Button>
+            <Button size="sm" className="h-9 gap-1.5" onClick={async () => { if (await ops.reviewOpen(ws, reviewTitle)) setReviewTitle(''); }}><ClipboardCheck className="w-4 h-4" />Open a review</Button>
           </div>
           {reviews.length === 0 && <p className="text-sm text-muted-foreground">No review yet. A review lists every open grant of this workspace so each can be confirmed or removed.</p>}
           {reviews.map((rv) => (
@@ -189,15 +188,15 @@ export default function AccessCenter() {
               <header className="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
                 <h3 className="font-medium text-sm flex-1">{rv.title}</h3>
                 <Badge variant={rv.closedAt ? 'secondary' : 'default'}>{rv.closedAt ? 'Closed' : `${rv.items.filter((i) => i.decision).length} of ${rv.items.length} decided`}</Badge>
-                {!rv.closedAt && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => act('Review closed', (s) => reviewClose(s, me, rv.id))}>Close review</Button>}
+                {!rv.closedAt && <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => ops.reviewClose(rv.id)}>Close review</Button>}
               </header>
               <ul className="divide-y divide-border/60">
-                {rv.items.map((i) => { const g = state.grants.find((x) => x.id === i.grantId)!; return (
+                {rv.items.map((i) => { const g = state.grants.find((x) => x.id === i.grantId); if (!g) return null; return (
                   <li key={i.grantId} className="px-4 py-2.5 flex flex-wrap items-center gap-2 text-sm">
                     <span className="flex-1 basis-56 min-w-0"><b className="font-medium">{personName(g.userId)}</b> <span className="text-muted-foreground">· {ROLE[g.role].name} · {scopeText(g)}</span></span>
                     {i.decision ? <Badge variant="outline" className={i.decision === 'keep' ? 'border-primary/50' : 'border-destructive/60'}>{i.decision === 'keep' ? 'Kept' : 'Revoked'} by {personName(i.decidedBy)}</Badge> : !rv.closedAt && (<>
-                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1" aria-label={`Keep ${personName(g.userId)}`} onClick={() => act('Kept', (s) => reviewDecide(s, me, rv.id, i.grantId, 'keep', 'confirmed in review'))}><Check className="w-3.5 h-3.5" />Keep</Button>
-                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1" aria-label={`Revoke ${personName(g.userId)}`} onClick={() => act('Revoked', (s) => reviewDecide(s, me, rv.id, i.grantId, 'revoke', 'no longer needed'))}><Ban className="w-3.5 h-3.5" />Revoke</Button></>)}
+                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1" aria-label={`Keep ${personName(g.userId)}`} onClick={() => ops.reviewDecide(rv.id, i.grantId, 'keep', 'confirmed in review')}><Check className="w-3.5 h-3.5" />Keep</Button>
+                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1" aria-label={`Revoke ${personName(g.userId)}`} onClick={() => ops.reviewDecide(rv.id, i.grantId, 'revoke', 'no longer needed')}><Ban className="w-3.5 h-3.5" />Revoke</Button></>)}
                   </li>); })}
               </ul>
             </section>
@@ -213,6 +212,7 @@ export default function AccessCenter() {
                 <span className="font-medium capitalize">{a.action.replace(/_/g, ' ')}</span>
                 {a.targetUser && <span>{personName(a.targetUser)}</span>}
                 {typeof a.detail.role === 'string' && <span className="text-muted-foreground">{ROLE[a.detail.role]?.name}</span>}
+                {typeof a.detail.key === 'string' && <span className="text-muted-foreground">{a.detail.key === 'multi_grant_enabled' || a.detail.key === 'multiGrantEnabled' ? 'Several grants per account' : 'Two-person rule'} {a.detail.on ? 'on' : 'off'}</span>}
                 <span className="text-muted-foreground text-xs ml-auto">by {personName(a.actor)} · {new Date(a.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
                 {typeof a.detail.reason === 'string' && <p className="basis-full text-xs text-muted-foreground pl-6">“{a.detail.reason}”</p>}
               </div>
@@ -222,11 +222,11 @@ export default function AccessCenter() {
         </TabsContent>
 
         <TabsContent value="rules" className="mt-4 space-y-3">
-          <p className="text-sm text-muted-foreground">Release switches. In the live Hub they change only through an approved release, never from a screen; they are adjustable here so the behaviour can be reviewed.</p>
+          <p className="text-sm text-muted-foreground">{mode === 'isolated' ? 'Release switches of the isolated test backend. A Platform administrator changes them; every change is recorded in the history.' : 'Release switches. A Platform administrator changes them and every change is recorded; they are adjustable here so the behaviour can be reviewed.'}</p>
           {[{ k: 'multiGrantEnabled' as const, t: 'Several grants per account', d: 'Off in production until every part of the Hub reads grants. On: one person can hold several units, or University and Healthcare roles.' },
             { k: 'twoPersonPlatformAdmin' as const, t: 'Two-person rule for Platform administrator', d: 'A new Platform administrator needs the approval of a second one. Needs at least two Platform administrators.' }].map((x) => (
             <label key={x.k} className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 cursor-pointer">
-              <Switch checked={state.settings[x.k]} onCheckedChange={(v) => update((s) => { s.settings[x.k] = v; })} aria-label={x.t} />
+              <Switch checked={state.settings[x.k]} onCheckedChange={(v) => { void ops.setSetting(x.k, v); }} aria-label={x.t} />
               <span><span className="block text-sm font-medium">{x.t}</span><span className="block text-xs text-muted-foreground mt-0.5">{x.d}</span></span>
             </label>
           ))}

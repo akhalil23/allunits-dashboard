@@ -1,0 +1,30 @@
+{
+  "description": "Phase 1 authorization matrix, reconstructed: 14 backend requests x 21 identities = 294 cases. 'allow' lists the identities that must be served; every other identity must be refused (401 or 403). This is the expected result for the project as deployed (Step A) and the starting point for every later candidate.",
+  "identities": {
+    "accounts": ["t_admin", "t_viewer", "t_board", "t_pillar", "t_unit_gsr", "t_unit_son", "t_hc_admin", "t_hc_exec", "t_hc_viewer", "t_inactive", "t_inactive_admin", "t_norole", "t_nounit", "t_tworoles"],
+    "refused_by_construction": ["no_credentials", "public_key_only", "garbage_token", "wrong_signature", "forged_unsigned", "expired_token", "signed_out_token"]
+  },
+  "groups": {
+    "UNI": ["t_admin", "t_viewer", "t_board", "t_pillar", "t_unit_gsr", "t_unit_son", "t_nounit"],
+    "WIDE": ["t_admin", "t_viewer", "t_board", "t_pillar"],
+    "EXEC": ["t_admin", "t_viewer", "t_board"],
+    "HC": ["t_admin", "t_hc_admin", "t_hc_exec", "t_hc_viewer"]
+  },
+  "cases": [
+    { "id": "University data: freshness label", "fn": "get-snapshot", "body": { "kind": "publication" }, "allow": "UNI", "ok200": true },
+    { "id": "University data: unit GSR", "fn": "get-snapshot", "body": { "kind": "unit", "unitId": "GSR" }, "allow": ["t_admin", "t_unit_gsr"], "ok200": true },
+    { "id": "University data: unit SON", "fn": "get-snapshot", "body": { "kind": "unit", "unitId": "SON" }, "allow": ["t_admin", "t_unit_son"], "ok200": true },
+    { "id": "University data: all units", "fn": "get-snapshot", "body": { "kind": "all-units" }, "allow": "WIDE", "ok200": true },
+    { "id": "University data: budget", "fn": "get-snapshot", "body": { "kind": "budget" }, "allow": "WIDE", "ok200": true },
+    { "id": "AI insights", "fn": "ai-insights", "body": { "summary": { "totalItems": 1 } }, "allow": "EXEC", "ok200": true },
+    { "id": "Executive advisor", "fn": "executive-advisor", "body": { "messages": [{ "role": "user", "content": "hello" }], "dashboardContext": { "filters": {} } }, "allow": "EXEC", "ok200": true },
+    { "id": "Executive summaries", "fn": "fetch-executive-summaries", "body": {}, "allow": "WIDE" },
+    { "id": "Healthcare advisor", "fn": "healthcare-advisor", "body": { "messages": [{ "role": "user", "content": "hello" }], "healthcareContext": { "scope": {} } }, "allow": "HC", "ok200": true },
+    { "id": "Source fetcher: unit sheet", "fn": "fetch-gsr-data", "body": { "unitId": "GSR" }, "allow": [] },
+    { "id": "Source fetcher: budget sheet", "fn": "fetch-budget-data", "body": {}, "allow": [] },
+    { "id": "Sync status", "fn": "refresh-status", "body": {}, "allow": ["t_admin"], "ok200": true },
+    { "id": "Start monthly sync", "fn": "monthly-refresh", "body": {}, "allow": ["t_admin"] },
+    { "id": "Account administration", "fn": "admin-reset-password", "body": { "action": "list_users" }, "allow": ["t_admin"] }
+  ],
+  "phase1_reference": { "cases": 294, "gaps_before_step_a": 108, "gaps_after_step_a": 0 }
+}

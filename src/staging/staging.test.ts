@@ -63,16 +63,47 @@ describe('staging isolation', () => {
   const files: string[] = [];
   const walk = (dir: string) => { for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(f) && !/\.test\./.test(f)) files.push(p); } };
   walk(join(process.cwd(), 'src/staging'));
-  it('no staging file reaches the backend, the sign-in session or a network address', () => {
-    expect(files.length).toBeGreaterThan(8);
-    for (const f of files) {
+  const isolated = files.filter((f) => f.includes('/staging/isolated/'));
+  const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+  it('no synthetic staging file reaches a backend, the sign-in session or a network address', () => {
+    const synthetic = files.filter((f) => !isolated.includes(f));
+    expect(synthetic.length).toBeGreaterThan(8);
+    for (const f of synthetic) {
       const src = readFileSync(f, 'utf8');
-      for (const banned of ['integrations/supabase', 'AuthContext', 'fetch(', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'functions.invoke', 'https://', 'http://'])
+      for (const banned of ['integrations/supabase', 'AuthContext', 'fetch(', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'functions.invoke', 'https://', 'http://'])
         expect(src.includes(banned), `${f} contains ${banned}`).toBe(false);
     }
   });
-  it('the staging route is registered only through the preview-host check', () => {
-    const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
-    expect(app).toMatch(/isPreviewHost\(\)\s*&&\s*<Route path="\/staging\/\*"/);
+  it('the isolated mode can only reach the test harness: one request function, same-origin /__isolated paths, no address, no key, no stored session', () => {
+    expect(isolated.map((f) => f.split('/staging/isolated/')[1]).sort()).toEqual(['IsolatedProvider.tsx', 'client.ts']);
+    for (const f of isolated) {
+      const src = readFileSync(f, 'utf8');
+      for (const banned of ['integrations/supabase', 'AuthContext', 'XMLHttpRequest', 'WebSocket', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'functions.invoke', 'https://', 'http://', 'VITE_SUPABASE', 'apikey', 'createClient'])
+        expect(src.includes(banned), `${f} contains ${banned}`).toBe(false);
+    }
+    const client = read('src/staging/isolated/client.ts');
+    expect(client.match(/fetch\(/g)?.length).toBe(1);
+    expect(client).toContain("const ROOT = '/__isolated';");
+    expect(client).toMatch(/await fetch\(ROOT \+ path,/);
+    expect(read('src/staging/isolated/IsolatedProvider.tsx').includes('fetch(')).toBe(false);
+  });
+  it('the isolated mode is switched on only by the harness, never by the project configuration', () => {
+    expect(read('src/staging/StagingApp.tsx')).toMatch(/import\.meta\.env\.VITE_ISOLATED_STACK === '1' \? lazy\(\(\) => import\('\.\/isolated\/IsolatedProvider'\)\) : null/);
+    for (const f of ['.env', '.env.production', '.env.development', 'vite.config.ts', 'index.html']) {
+      let src = ''; try { src = read(f); } catch { /* file absent */ }
+      expect(src.includes('ISOLATED'), `${f} mentions the isolated stack`).toBe(false);
+      expect(src.includes('__isolated'), `${f} forwards the isolated path`).toBe(false);
+    }
+  });
+  it('published builds contain no staging code: the only import is behind the development flag, and the route behind the preview-host check', () => {
+    const app = read('src/App.tsx');
+    expect(app).toMatch(/const StagingApp = import\.meta\.env\.DEV \? lazy\(\(\) => import\("\.\/staging\/StagingApp"\)\) : null;/);
+    expect(app.match(/staging\//g)?.length).toBe(2);   // that import and the route path, nothing else
+    expect(app).toMatch(/StagingApp && isPreviewHost\(\)\s*&&\s*<Route path="\/staging\/\*"/);
+    // Nothing outside the staging folder imports from it.
+    const outside: string[] = [];
+    const walkAll = (dir: string) => { for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isDirectory()) { if (!p.endsWith('/staging')) walkAll(p); } else if (/\.(ts|tsx)$/.test(f)) outside.push(p); } };
+    walkAll(join(process.cwd(), 'src'));
+    for (const f of outside) if (!f.endsWith('/App.tsx')) expect(/from ['"][^'"]*\/staging\//.test(readFileSync(f, 'utf8')), `${f} imports staging code`).toBe(false);
   });
 });

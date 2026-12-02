@@ -10,7 +10,10 @@ CRED=$ROOT/security/phase1/candidate-credentials/database/04_credential_safeguar
 CLEAN="env -u PGHOST -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGPORT -u PGSSLMODE"
 P() { $CLEAN psql -h 127.0.0.1 -p 55532 -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
 P -d postgres -Atc "select 1 from pg_database where datname='cred_before'" | grep -q 1 || bash $ROOT/supabase/tests/credentials/setup.sh
-for pid in $(cat /tmp/access/pids 2>/dev/null); do kill $pid 2>/dev/null || true; done; pkill -f "PGRST_ACCESS" 2>/dev/null || true; sleep 1
+# Stops whatever listens on these local ports and waits until they are free (a recorded process id is not
+# reliable: the detached service is a child of the recorded one).
+free_ports() { for p in "$@"; do fuser -k -n tcp $p >/dev/null 2>&1 || true; done; for p in "$@"; do for i in $(seq 1 100); do fuser -n tcp $p >/dev/null 2>&1 || break; sleep 0.1; done; done; }
+free_ports 55545 55555
 for d in access_before access_after access_rb; do P -d postgres -c "DROP DATABASE IF EXISTS $d WITH (FORCE)"; done
 P -d postgres -c "CREATE DATABASE access_before"
 $CLEAN pg_dump -h 127.0.0.1 -p 55532 -U postgres cred_before | P -d access_before >/dev/null
@@ -28,7 +31,7 @@ P -d postgres -c "CREATE DATABASE access_rb TEMPLATE access_after"
 # Local backend for the staged access functions: the project functions with the credential and Phase 2
 # candidates laid over a temporary copy (real files untouched), on the access_after database.
 W=/tmp/access; A=$ROOT/supabase/tests/authorization; mkdir -p $W
-for pid in $(cat $W/pids 2>/dev/null); do kill $pid 2>/dev/null || true; done; : > $W/pids
+: > $W/pids
 SECRET=$(cat /tmp/cred/jwt_secret)
 O=$W/overlay; rm -rf $O; mkdir -p $O/supabase
 cp -r $ROOT/supabase/functions $O/supabase/functions

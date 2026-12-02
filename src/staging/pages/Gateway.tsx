@@ -5,11 +5,12 @@ import { ROLE, WORKSPACE_LABEL, type Workspace } from '../catalogue';
 import { accountOk, openGrants } from '../engine';
 import { destinationsFor, type Destination } from '../destinations';
 import { useStaging } from '../store';
-import { PERSON } from '../synthetic';
 
 const scopeLabel = (t: string, id: string | null) => (t === 'all' ? 'Whole workspace' : t === 'unit' ? `Unit ${id}` : t === 'pillar' ? `Pillar ${id}` : `Goal ${id}`);
 
 function Tile({ d, me }: { d: Destination; me: string }) {
+  const { mode } = useStaging();
+  const inStaging = !!d.to && d.to.startsWith('/staging');
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
@@ -22,11 +23,13 @@ function Tile({ d, me }: { d: Destination; me: string }) {
     </>
   );
   const cls = 'group block rounded-lg border border-border bg-background/40 p-3.5 text-left transition-colors';
-  if (!d.to) return <div className={cls}>{body}</div>;
-  return <Link to={d.to.startsWith('/staging') ? `${d.to}&as=${me}` : d.to} className={`${cls} hover:border-primary/60 hover:bg-primary/5`}>{body}</Link>;
+  // Against the isolated backend only staging screens open: the existing Hub pages belong to the live system.
+  if (!d.to || (mode === 'isolated' && !inStaging)) return <div className={cls}>{body}</div>;
+  return <Link to={inStaging ? (mode === 'isolated' ? d.to : `${d.to}&as=${me}`) : d.to} className={`${cls} hover:border-primary/60 hover:bg-primary/5`}>{body}</Link>;
 }
 
 function Column({ icon: Icon, title, hint, items, me }: { icon: typeof BarChart3; title: string; hint: string; items: Destination[]; me: string }) {
+  const { mode } = useStaging();
   if (!items.length) return null;
   // Many unit pages are shown as a compact directory instead of one tile each.
   const unitPages = items.filter((d) => d.id.startsWith('u-unit-'));
@@ -41,7 +44,7 @@ function Column({ icon: Icon, title, hint, items, me }: { icon: typeof BarChart3
         <div className="mt-2.5 rounded-lg border border-border bg-background/40 p-3.5" aria-label="Unit dashboards">
           <p className="font-medium text-sm">Unit Dashboards <span className="text-muted-foreground font-normal">· {unitPages.length} units, each with its Evolution Lab</span></p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {unitPages.map((d) => <Link key={d.id} to={d.to!} className="px-2 py-1 rounded-md border border-border text-xs hover:border-primary/60 hover:bg-primary/5 transition-colors">{d.id.replace('u-unit-', '').replace(/_/g, ' ')}</Link>)}
+            {unitPages.map((d) => <Link key={d.id} to={mode === 'isolated' ? '#' : d.to!} aria-disabled={mode === 'isolated'} className="px-2 py-1 rounded-md border border-border text-xs hover:border-primary/60 hover:bg-primary/5 transition-colors">{d.id.replace('u-unit-', '').replace(/_/g, ' ')}</Link>)}
           </div>
         </div>
       )}
@@ -73,9 +76,9 @@ function WorkspaceCard({ ws, icon: Icon, tagline, items, me, accent }: { ws: Wor
 }
 
 export default function Gateway() {
-  const { state, me } = useStaging();
+  const { state, me, people, mode } = useStaging();
   const all = destinationsFor(state, me);
-  const person = PERSON[me];
+  const person = people.find((p) => p.id === me) ?? { id: me, name: 'Signed-in account', title: '' };
   const admin = all.filter((d) => d.section === 'administration');
   const uni = all.filter((d) => d.workspace === 'university' && d.section !== 'administration');
   const hc = all.filter((d) => d.workspace === 'healthcare' && d.section !== 'administration');
@@ -85,6 +88,7 @@ export default function Gateway() {
         <p className="text-xs uppercase tracking-[0.2em] text-primary font-semibold">Welcome</p>
         <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{person.name}</h1>
         <p className="text-sm text-muted-foreground mt-1">{person.title}</p>
+        {mode === 'isolated' && <p className="text-xs text-muted-foreground mt-2">What is offered below comes from the grants the isolated server holds for this account. The server checks every request again.</p>}
       </div>
       {uni.length > 0 && <WorkspaceCard ws="university" icon={GraduationCap} tagline="University Strategic Plan · published monthly" items={uni} me={me} accent="hsl(161 100% 20% / 0.55)" />}
       {hc.length > 0 && <WorkspaceCard ws="healthcare" icon={HeartPulse} tagline="Healthcare Strategic Plan · published by period" items={hc} me={me} accent="hsl(190 70% 28% / 0.55)" />}

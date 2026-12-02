@@ -4,7 +4,7 @@ import { CAPABILITY, GRANTABLE_SCOPES, PILLARS, ROLE, type ScopeType, type Works
 
 export interface Grant {
   id: string; userId: string; role: string; scopeType: ScopeType; scopeId: string | null; validUntil: number | null;
-  grantedBy: string | null; grantedAt: number; reason: string; source: 'administrator' | 'migration';
+  grantedBy: string | null; grantedAt: number; reason: string; source: 'administrator' | 'migration' | 'legacy_panel';
   revokedAt: number | null; revokedBy: string | null; revokeReason: string | null;
 }
 export interface AuditEntry { id: number; at: number; actor: string | null; action: string; workspace: Workspace | null; targetUser: string | null; grantId: string | null; detail: Record<string, unknown> }
@@ -116,6 +116,15 @@ export function setSuspended(s: AccessState, actor: string, target: string, susp
   audit(s, actor, suspended ? 'suspend' : 'reactivate', 'platform', target, null, { reason });
   return { status: suspended ? 'suspended' as const : 'active' as const };
 }
+/** Release switches an administrator may change (same rules as the database function). */
+export function setSetting(s: AccessState, actor: string, key: 'multiGrantEnabled' | 'twoPersonPlatformAdmin', on: boolean) {
+  if (key !== 'multiGrantEnabled' && key !== 'twoPersonPlatformAdmin') fail('unknown_setting');
+  if (!actor || !can(s, actor, 'platform.grants.manage')) fail('not_authorized_for_workspace');
+  if (key === 'twoPersonPlatformAdmin' && on && otherAdmins(s, 'platform_admin', actor) === 0) fail('second_administrator_needed');
+  s.settings[key] = on;
+  audit(s, actor, 'setting_changed', 'platform', null, null, { key, on });
+  return { status: 'saved' as const };
+}
 export function reviewOpen(s: AccessState, actor: string, workspace: Workspace, title: string, now = Date.now()) {
   if (!actor || !can(s, actor, `${workspace}.grants.manage`, 'all', null, now)) fail('not_authorized_for_workspace');
   const rv: Review = { id: `r${++s.seq}`, workspace, title: title.trim() || 'Access review', openedBy: actor, openedAt: now, closedAt: null,
@@ -177,5 +186,6 @@ export const REFUSAL_TEXT: Record<string, string> = {
   not_an_open_grant: 'This grant is already closed.', last_administrator: 'The last administrator of a workspace cannot be removed or suspended.',
   own_account_refused: 'Nobody can suspend their own account.', second_person_required: 'A second Platform administrator must decide this request.',
   not_pending: 'This request was already decided.', review_not_open: 'This review is closed.', not_in_review: 'This grant is not part of the review.',
+  unknown_setting: 'This switch does not exist.', second_administrator_needed: 'The two-person rule needs a second Platform administrator first.',
   own_grant_needs_another_reviewer: 'Your own access must be reviewed by another administrator.', undecided_items_remain: 'Every grant needs a decision before the review can be closed.',
 };

@@ -18,10 +18,11 @@ import AdminPanel from "./pages/AdminPanel";
 import LogoutPage from "./pages/Logout";
 import NotFound from "./pages/NotFound";
 import { lazy, Suspense } from "react";
-import { isPreviewHost } from "./staging/preview-host";
+import { isPreviewHost } from "./lib/preview-host";
 
 // SP Hub 2.0 staging area: synthetic data only, registered on preview hosts only (never on the published site).
-const StagingApp = lazy(() => import("./staging/StagingApp"));
+// import.meta.env.DEV is false in every published build, so the bundler drops the staging code entirely there.
+const StagingApp = import.meta.env.DEV ? lazy(() => import("./staging/StagingApp")) : null;
 
 const queryClient = new QueryClient();
 
@@ -93,7 +94,7 @@ const App = () => (
                   <HealthcareAnalysisReport />
                 </ProtectedRoute>
               } />
-              {isPreviewHost() && <Route path="/staging/*" element={<Suspense fallback={null}><StagingApp /></Suspense>} />}
+              {StagingApp && isPreviewHost() && <Route path="/staging/*" element={<Suspense fallback={null}><StagingApp /></Suspense>} />}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AuthProvider>

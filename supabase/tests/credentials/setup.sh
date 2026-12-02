@@ -12,7 +12,10 @@ CLEAN="env -u PGHOST -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGPORT -u PGSSLMOD
 [ -d $D/data ] || $AS initdb -D $D/data -U postgres -A trust >/dev/null
 $AS pg_ctl -D $D/data status >/dev/null 2>&1 || $AS pg_ctl -D $D/data -o "-p 55532 -k $D -c listen_addresses=127.0.0.1 -c fsync=off" -l $D/log -w start >/dev/null
 P() { $CLEAN psql -h 127.0.0.1 -p 55532 -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
-for pid in $(cat $W/pids 2>/dev/null); do kill $pid 2>/dev/null || true; done; : > $W/pids; sleep 1
+# Stops whatever listens on these local ports and waits until they are free (a recorded process id is not
+# reliable: the detached service is a child of the recorded one).
+free_ports() { for p in "$@"; do fuser -k -n tcp $p >/dev/null 2>&1 || true; done; for p in "$@"; do for i in $(seq 1 100); do fuser -n tcp $p >/dev/null 2>&1 || break; sleep 0.1; done; done; }
+free_ports 55541 55542 55551 55552 55553 55554 55561 55562 55545 55555; : > $W/pids
 [ -f $W/jwt_secret ] || head -c 48 /dev/urandom | base64 | tr -d '\n=+/' > $W/jwt_secret
 [ -f $W/google_key.pem ] || openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $W/google_key.pem 2>/dev/null
 [ -x "$(cat $W/authbin 2>/dev/null)" ] || nix shell nixpkgs#gotrue-supabase -c sh -c 'command -v auth' > $W/authbin

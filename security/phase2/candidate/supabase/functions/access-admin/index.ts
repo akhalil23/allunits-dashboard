@@ -11,7 +11,7 @@ const text = (v: unknown, max: number) => (typeof v === "string" && v.length <= 
 const REFUSALS_403 = ["not_authorized_for_workspace", "self_grant_refused", "own_account_refused", "second_person_required", "own_grant_needs_another_reviewer"];
 const KNOWN = [...REFUSALS_403, "unknown_role", "unknown_account", "reason_required", "scope_not_enforced_yet", "end_date_in_the_past", "last_administrator_cannot_expire",
   "already_covered", "multi_grant_disabled", "scope_type_not_allowed_for_role", "unknown_unit", "unknown_pillar", "unknown_healthcare_goal", "not_an_open_grant",
-  "last_administrator", "not_pending", "review_not_open", "not_in_review", "unknown_decision", "undecided_items_remain"];
+  "last_administrator", "not_pending", "review_not_open", "not_in_review", "unknown_decision", "undecided_items_remain", "unknown_setting", "second_administrator_needed"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -69,6 +69,11 @@ serve(async (req) => {
       const review = uuid(b.review_id);
       if (!review) return jsonResponse({ error: "Invalid request" }, 400);
       fn = "access_review_close"; args = { _actor: who.userId, _review: review }; break;
+    }
+    case "set_setting": {
+      const key = text(b.key, 40);
+      if (!key || typeof b.on !== "boolean") return jsonResponse({ error: "Invalid request" }, 400);
+      fn = "access_set_setting"; args = { _actor: who.userId, _key: key, _on: b.on }; break;
     }
     default: return jsonResponse({ error: "Invalid request" }, 400);
   }

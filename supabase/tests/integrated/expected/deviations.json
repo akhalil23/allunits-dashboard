@@ -1,0 +1,13 @@
+{
+  "description": "Every place where the integrated candidate is allowed to answer differently from the project as deployed. Anything not listed here is a failure. Both entries are refusals of an irregular account that receives no grant at migration (institutional decision 7); production has no such account today.",
+  "irregular_accounts": {
+    "t_nounit": "a unit account without a registered unit",
+    "t_tworoles": "an account with two roles"
+  },
+  "function_matrix": {
+    "candidate": [{ "case": "University data: freshness label", "identity": "t_nounit", "current": "allow", "candidate": "refuse" }],
+    "mix_new_functions_old_rules": [{ "case": "University data: freshness label", "identity": "t_nounit", "current": "allow", "candidate": "refuse" }],
+    "mix_old_functions_new_rules": []
+  },
+  "database_rows": "For t_nounit and t_tworoles only: the candidate may show fewer rows than today, never more. For every other identity and every table the counts must be equal."
+}
