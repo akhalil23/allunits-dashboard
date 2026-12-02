@@ -15,7 +15,7 @@
 
 ## Security hardening staging (SP Hub 2.0 Phase 1)
 
-- Step A is live; `security/phase1/candidate/` is the record of what was deployed. Changes still awaiting approval (`candidate-sign-in/`, any later phase) stay under `security/` mirroring real paths with database scripts unapplied, never in `supabase/functions`, `src` or a migration. Why: saved functions and migrations reach the one live backend.
+- Step A is live; `security/phase1/candidate/` is the record of what was deployed. Changes still awaiting approval (`candidate-sign-in/`, any later phase) stay under `security/` mirroring real paths with database scripts unapplied, never in `supabase/functions`, `src` or a migration; the one exception is `src/staging/`. Why: saved functions and migrations reach the one live backend.
 - Every backend function resolves the caller through `supabase/functions/_shared/authz.ts` and lists the roles it serves; source fetchers accept only the service key. Why: the live access matrix was verified against exactly this rule.
 - Never restore the pre-Step-A function versions or the retired `dashboard-login`/`seed-*` functions as a rollback; correct forward. Why: both reopen closed gaps or fixed credentials.
 - Compare production structure with `supabase/tests/authorization/fingerprint.sql` before a backend deployment. Why: candidates are tested against a reconstruction of that structure.
@@ -25,3 +25,13 @@
 - Credential safeguards awaiting approval live in `security/phase1/candidate-credentials/` and are verified with `supabase/tests/credentials/run.sh`, which uses a real local sign-in service. Why: password rules, sessions and renewals only behave truthfully against the real service, and the candidate must not reach the live backend.
 - Deploy credential safeguards in the order sign-in rules, database script, functions, app, and roll back in the reverse order. Why: new functions against a database without the credential state refuse every request.
 - Every password set by an administrator action is generated on the server and recorded with a required change; never accept a typed password. Why: typed or predictable passwords are the weakness being removed.
+
+## SP Hub 2.0 Phase 2 (modular access, gateway, Healthcare design) — staged, not deployed
+
+- `src/staging/` is a preview-only area: its route is registered only through `isPreviewHost()`, it uses synthetic people and figures, and it must never import the backend client, the sign-in session, storage or a network address (`src/staging/staging.test.ts` enforces this). Why: the owner needs a clickable staging preview and the preview shares the live backend.
+- The database scripts in `security/phase2/candidate/database/` are the authoritative access engine; `src/staging/catalogue.ts` and `engine.ts` are a copy. After changing either side, run `supabase/tests/access/run.sh` and copy `/tmp/access/evidence/decision_matrix.json` to `src/staging/__fixtures__/`. Why: the conformance test compares every decision of the copy with the database's.
+- Access tables change only through the `access_*` database functions called by the `access-admin` backend function, with the actor taken from the verified token; no role, including the service key, gets direct write privileges. Why: escalation checks and the audit record live in those functions.
+- Phase 2 scripts are additive and leave `user_roles`, `has_role` and every existing rule deciding access until a separately approved cut-over; never write several grants back into `user_roles`. Why: owner decision; production keeps the single-role model until every consumer has migrated.
+- A scope type (`pillar`, `hc_goal`) stays non-grantable until every resource enforces it on the server. Why: a restriction enforced only by a screen is not a restriction.
+- The Healthcare published-period interface (`src/staging/healthcare-feed.ts`) is provisional and synthetic-only; do not connect it to real data or to the Reporting Studio, and do not add Healthcare calculations to it. Why: the Studio's data model and publication rules are not approved.
+- Phase 2 is applied after the credential safeguards (script 04): the decision calls `credential_ok`. Why: a pending password change or revoked session must refuse every capability.
