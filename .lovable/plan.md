@@ -1,105 +1,130 @@
-# SP Hub 2.0 — Phase 1: Security hardening (development and isolated verification only)
+# SP Hub 2.0 — Phase 1 closure and Phase 2 Modular Access Architecture (plan for review)
 
-## Outcome
+Nothing in this plan changes production until you approve each stage. No new tables, permission changes, gateway redesign, sign-in changes, password resets or account deactivations happen in this planning step.
 
-A tested, ready-to-deploy set of access restrictions closing S1–S6 and S9, with evidence and a deployment recommendation. Nothing reaches production in this phase: no live function, database object, account, schedule or published page changes until you authorize deployment.
+## Part A — Phase 1 closure
 
-Out of scope: Phase 2 access tables, the gateway, Healthcare V3 or ingestion, cross-project interfaces, domains, SSO, dashboard calculations, the Reporting Studio, the snapshot pipeline.
+**Checked on the live system now (read-only)**
 
-## What the checks for this plan confirmed
+- Temporary test identity: gone. 110 accounts, 110 profiles, 110 role assignments (1 admin, 1 University viewer, 80 Board, 1 Pillar Champion, 26 unit, 1 Healthcare executive). No account created on 2 Dec, none without a password, none with zero or several roles, no leftover role or profile rows, no open session for a test account.
+- Test count 46 → 43: the 3 missing tests cover the deferred sign-in step (Step B). They stay with that candidate and still pass in isolation. No Step A test was removed.
 
-- Legitimate use of University data: all-unit and budget data are requested only by the Command Center and Pillar Champions screens; single-unit data only by unit dashboards and Evolution Lab; the freshness label by all University screens. Unit dashboards do not request all-unit or budget data.
-- The single-unit check is skipped when the caller has no unit assigned, so non-unit roles (including Healthcare) can request any unit today.
-- The two source fetchers, the legacy sign-in function and the four seeding functions have no caller in the app.
-- Nine database helper functions can be called without signing in, including the username-to-sign-in-address lookup used by the login page.
-- Sign-in addresses follow two internal patterns (109 accounts) plus one real e-mail address.
-- New finding, read-only count: 64 of 110 accounts still have a password equal to their username (all 26 unit accounts, 37 of 80 Board accounts, the Pillar Champion account). 71 Board accounts have never signed in. No account was signed into or changed.
+**On approval (documents only, no system change)**
 
-## Current-role authorization matrix (to be enforced server-side)
+1. Baseline record: the deployed commit, the structure fingerprint, both schedule checksums and the evidence checksums saved as "Phase 1 protected baseline". Any later change is compared against it.
+2. Closure note added to the Phase 1 collection with the two confirmations above.
+3. Requirement P2-R1 recorded: a person holding several roles must see every workspace they are entitled to, never an empty page.
+4. Evidence and safeguards kept as they are; nothing deleted.
 
-| Resource | admin | university viewer | board | pillar champion | unit user | healthcare roles | not signed in |
-|---|---|---|---|---|---|---|---|
-| Single-unit data | any | no | no | no | own unit only | no | no |
-| All-unit data, budget | yes | yes | yes | yes | no | no | no |
-| Freshness label | yes | yes | yes | yes | yes | no | no |
-| Unit AI insights | yes | no | no | no | yes | no | no |
-| Executive advisor | yes | yes | yes | no | no | no | no |
-| Executive summaries | yes | yes | yes | yes | no | no | no |
-| Healthcare data and advisor | yes (until Phase 2) | no | no | no | no | yes | no |
-| Reports, saved sessions, tracker | unchanged existing rules, re-verified | | | | | | |
-| Admin operations, sync, monitor | yes | no | no | no | no | no | no |
-| Source fetchers | internal only | | | | | | |
+## Part B — Five credential decisions (independent priority)
 
-The build starts by confirming each "no" against the screens each role can open; any cell that would remove something a role legitimately uses today is reported to you instead of applied.
+| # | Decision | Recommended | What it means in practice |
+|---|---|---|---|
+| 1 | Pillar Champion: shared or individual accounts | Individual accounts; rotate the shared password the day you approve | Needs a list of champions. Shared account is retired after handover. Individual accounts are traceable and can map to SSO. |
+| 2 | 71 unused Board accounts | Suspend the 31 named ones; suspend the 40 numbered placeholders now, remove after you confirm nobody expects them | Reversible in one step. A Board member who returns asks the SP office to be reactivated. |
+| 3 | Delivery channel for temporary passwords | In person or by phone from the SP office, username and password never together | Slower than email, no password in a mailbox. |
+| 4 | Named contact per unit and rotation date | SP office collects 26 contacts; rotate over three working days, the 15 inactive units first, after the 1 Jan sync | One week's notice to units; support requests spread over three days. |
+| 5 | Build three safeguards first: refuse weak passwords, a blocking "set your password" screen, generated temporary passwords | Approve, built and tested in isolation like Step A | Without them a rotated account can be set back to a weak password. Rotation starts only after they are live. |
 
-## Work items
+Order: decision 5 → 1 → 2 → 4, all completed before any new group of users is given access.
 
-1. **University data reader (S1).** Apply the matrix to every request type; a missing, inactive or unrecognised role is refused. Same rules in monthly and live mode. No change to what is returned to permitted roles.
-2. **AI and summary services (S2).** Role checks per matrix. Browser-supplied content treated as untrusted: size limits, shape checks, only user and assistant messages accepted. Healthcare advisor keeps its existing check and gets the same input limits. No server-side data grounding (deferred to V3).
-3. **Source fetchers.** Internal calls only; the signed-in-user path is removed.
-4. **Database helpers (S3).** No access without signing in; signed-in users can ask only about themselves, admins and backend services about anyone. Policies that use the helpers keep working; the three profile rules are scoped to signed-in users.
-5. **Sign-in without account disclosure (S3).** Username and password are checked by one backend sign-in step that returns the same message for an unknown username and a wrong password; the public lookup is then closed. Same login screen, same usernames, same passwords. This is not SSO and not token sharing.
-6. **Page guard (S4).** Explicit allow-list per page; missing, invalid, inactive or unrecognised role, or a failed role lookup, shows "access not configured" or signs out. No default role.
-7. **Legacy endpoints (S5, S6).** Legacy sign-in function and the four seeding functions removed, including the names and passwords embedded in their source; their stored credentials listed for removal at deployment.
-8. **Session token reuse (S9).** Reproduce in a test; if reproduced, a refresh request always obtains a new token.
-9. **Fixed-password accounts (assessment only).** Per-role report of affected accounts and rotation options (forced change at next sign-in, staged reset by group, Board handled separately). No reset in Phase 1.
+## Part C — Phase 2 architecture
 
-## Isolated environment
+### Options compared
 
-Extends the existing local test setup used for the snapshot remediation; never connected to production.
+| Option | How it works | Strength | Weakness | Verdict |
+|---|---|---|---|---|
+| 1. Several rows in today's role list | Same eight roles, more than one per person | Smallest change | Role still mixes workspace, permission and scope; every new combination needs a new role and new rules | Rejected |
+| 2. Scoped roles built from capabilities | A person receives grants: role + workspace + scope. Each role is a named bundle of capabilities | Covers every requirement; administrators still think in roles; rules check capabilities, so new roles need no rule changes | More structure to build and test | **Recommended** |
+| 3. Capabilities granted directly to people | No roles, each permission per person | Maximum flexibility | Unmanageable and hard to review at 110+ accounts | Rejected |
+| 4. Permissions carried in the sign-in token or SSO groups | Access read from the token | Natural with SSO | SSO does not exist yet; changes take up to an hour to apply; revocation is weak | Rejected as the source of truth; SSO groups may later feed Option 2 |
 
-```text
-local database (schema rebuilt from the project's database changes, checked against a read-only structure export of production)
- + local data API
- + local stand-in for the sign-in service (test accounts only)
- + backend functions run locally, with Google Sheets and the AI service replaced by stubs
- + app pages run against this local stack
-```
+### Proposed entitlement model (Option 2)
 
-Synthetic accounts for all 8 roles plus inactive, role-less, unknown-role and unit-less cases. The December 2026 publication is loaded from a checksummed read-only export for before/after comparison. No production account data is copied.
+- **Workspaces:** Platform, University, Healthcare. Healthcare Reporting Studio is governed on its own (below).
+- **Capabilities:** small fixed catalogue, for example Platform: manage accounts, monitor sync. University: executive view, pillar view, unit view, read reports, manage reports, use advisor, tracker. Healthcare: read, manage imports, use advisor.
+- **Roles:** named bundles of capabilities inside one workspace.
+- **Grant:** person + role + scope (all, unit, pillar, Healthcare goal, extensible) + active flag + optional end date + who granted it and why.
+- **Rules:** a person may hold any number of grants; access is the union; no grant means no access; a unit-scoped grant never widens to other units; inactive or expired grants count for nothing.
+- **Administration split:** Platform admin (accounts, platform admins), University admin (University grants), Healthcare admin (Healthcare grants). No workspace admin can grant in another workspace.
 
-Limit: the real sign-in service's own throttling cannot be reproduced locally; it is checked in a controlled step at deployment.
+### Migration mapping of the eight existing roles
 
-## Tests and evidence
+| Today | Live accounts | Becomes |
+|---|---|---|
+| admin | 1 | Platform admin + University admin + Healthcare admin (same reach as today; can be split later by your decision) |
+| university_viewer | 1 | University executive viewer, scope all |
+| board_member | 80 | University Board viewer, scope all, reports limited to University and per-pillar as today |
+| pillar_champion | 1 | University pillar viewer, scope all pillars as today; per-pillar scope becomes possible |
+| unit_user | 26 | University unit viewer, scope = current unit |
+| healthcare_admin | 0 | Healthcare admin |
+| healthcare_executive | 1 | Healthcare executive viewer |
+| healthcare_viewer | 0 | Healthcare viewer |
 
-- Every role × every resource in the matrix, allowed and refused, by direct backend request.
-- Not-signed-in requests to every function, helper, table and report file.
-- Cross-workspace (Healthcare→University, University→Healthcare) and cross-unit requests.
-- Missing, invalid, inactive, unknown role; expired and rejected tokens; sign-in, sign-out, password change continuity.
-- Retired endpoints unreachable; no remaining references.
-- Full snapshot reliability suite, unchanged.
-- University figures and publication identity before and after: must be identical for December 2026.
-- Healthcare: same Goal 3 figures before and after for permitted roles.
-- Page-guard tests and browser checks per role.
+Usernames, passwords, saved sessions and history stay untouched. Suspended accounts stay suspended.
 
-## Staging, backup and rollback
+### Backend enforcement
 
-- Candidate changes are kept in a staging folder that mirrors the real file locations, with the database change as an unapplied script; the test setup overlays them onto a temporary copy. Saving them does not alter the live functions, database or published pages.
-- Before any later deployment: checksummed export to Files of access rules, helper definitions, permissions and the role table (no passwords).
-- Proposed deployment order (for your later authorization): backend role checks → new sign-in step → publish pages → after a grace period for open browser tabs, close the public lookup → remove legacy functions.
-- Rollback never reopens a gap: role checks are compatible with the current pages, so pages can be rolled back while the restrictions stay; only the lookup closure has a reversible fallback, time-limited.
+- One decision point in the database answers "may this person do X on scope Y". Database rules and every backend function use it; nothing decides access from the browser or from token contents.
+- Each backend function declares the capability it needs instead of a role list. Unknown capability, failed lookup or no grant is a refusal.
+- Today's helper checks stay in place and are re-pointed at the new decision point, so existing rules keep working during the transition.
+- The app asks the backend for the person's workspaces and capabilities and builds the menu from that (resolves P2-R1). Page guard stays deny-by-default.
+- Snapshot pipeline, Healthcare data and calculations are not altered; only who may read them is expressed differently.
 
-## Deliverables
+### Administrative workflow
 
-Authorization matrix as verified, list of affected files and database objects, test results, before/after figures, fixed-password assessment, remaining risks, deployment runbook, and a deploy / do-not-deploy recommendation.
+Add or remove a grant with a reason; optional end date; no self-granting; the last Platform admin cannot be removed; every change recorded with who, when and why; a periodic access review list per workspace; suspension stays a single switch.
 
-## Decisions I will bring back, not take
+### Healthcare Reporting Studio
 
-- Any matrix cell that conflicts with real current use.
-- Backend sign-in step versus keeping the public lookup with reduced output, if isolated testing shows a continuity risk.
-- Credential rotation for the 64 username-password accounts and the shared Pillar Champion account.
-- Removal of the legacy stored credentials.
-- Production deployment and its timing relative to the 1 January run.
+Stays a separate system with its own access list and its own administrators. A Healthcare grant in the Hub gives nothing in the Studio and the reverse. First Phase 2 step: confirm the Studio's current access rules read-only before finalizing this interface.
+
+### SSO compatibility
+
+Grants attach to the internal account, not to an email or username. A later identity link (institution identity → account) lets SSO replace passwords without touching grants. One person per account is a precondition, which is why the credential decisions come first.
+
+### Controlled migration
+
+1. Build and test in isolation.
+2. Checkpoint: 1 Jan scheduled sync succeeds on the Phase 1 baseline.
+3. Add the new structure to production, unused; copy the 110 assignments into grants.
+4. Shadow period: old and new decisions computed side by side, differences recorded; target zero.
+5. Switch enforcement, one function group at a time: admin tools, University, Healthcare.
+6. New admin screens; multi-role accounts allowed.
+7. Retire the old role list only after one further clean monthly sync.
+
+### Testing
+
+- Isolated stack only, synthetic accounts, outbound requests blocked.
+- Equivalence: every existing role shape gets exactly the access it has today (the 546-check matrix repeated on old and new).
+- New cases: multi-role, mixed workspaces, scope boundaries (unit, pillar, goal), expired, suspended, no grant, self-grant, cross-workspace admin attempts.
+- Direct database checks per identity and table; browser checks per role and for multi-role menus.
+- Snapshot reliability suite (27) and Healthcare byte-identity comparison before every stage.
+
+### Rollback safeguards
+
+- Stages 3–4 add only; removing them restores the baseline exactly.
+- During stages 5–6 the old role list is kept current, with one switch back to the old decision path.
+- Backups with checksums in Files before every stage; structure fingerprint before and after.
+- Never roll back to pre-Step-A functions; correct forward.
 
 ## Technical details
 
-- `get-snapshot`: role allow-list per `kind`; unit check becomes `role === 'unit_user' && unit === requested`; role and active status read once server-side.
-- `ai-insights`, `executive-advisor`, `fetch-executive-summaries`, `healthcare-advisor`: shared small authorization helper under `supabase/functions/_shared`; payload byte caps; message role filter.
-- `fetch-gsr-data`, `fetch-budget-data`: accept only the internal service header.
-- Database script: revoke `anon` execute on `has_role`, `get_user_role`, `get_user_unit`, `get_user_is_active`, `hc_can_read`, `hc_can_write` and the two trigger functions; self-or-admin-or-service check inside the `get_user_*` helpers and `has_role`; `profiles` policies `TO authenticated`; `get_auth_email_by_username` execute revoked in a second, separately deployable script. No table, column or snapshot object changes.
-- New `sign-in` function: service-side lookup, password grant, uniform error; `Login.tsx` calls it and sets the session.
-- `ProtectedRoute.tsx`, `use-user-role.ts`: deny by default, no fallback role, lookup errors surfaced.
-- `auth-session.ts`: `refresh: true` always calls `refreshSession()`.
-- Removed: `dashboard-login`, `seed-board-members`, `seed-named-board-members`, `seed-pillar-champion`, `seed-healthcare-user`, their `config.toml` entries.
-- Tests: new `supabase/tests/authorization/` suite beside the snapshot suite; unit tests in `src/test`.
-- `AGENTS.md`: rules for the server-side role matrix and the staging-until-authorized convention.
+- New tables (names provisional): `access_capabilities`, `access_roles`, `access_role_capabilities`, `access_grants` (user_id, role_key, scope_type, scope_value, is_active, expires_at, granted_by, reason), `access_audit_log`; later `identity_links`. All with row-level security, no browser writes; changes go through security-definer functions that check the granter's own admin capability.
+- Decision function `access_can(_user_id, _capability, _scope_type, _scope_value)` (security definer, stable), keeping the `authz_may_inspect` self/admin/service restriction. `has_role`, `hc_can_read`, `hc_can_write`, `get_user_role`, `get_user_unit` become wrappers over it during transition, so the existing policies need no rewrite at switch time.
+- `supabase/functions/_shared/authz.ts`: `authorize(req, roles)` gains `authorizeCapability(req, capability, scope)`; the "exactly one role" rule is replaced by the union of active grants; `Caller` returns capabilities and scopes.
+- `src/lib/route-access.ts` and `AuthContext`: allow-list keyed by capability; landing page chosen from entitled workspaces.
+- `user_roles` kept in sync one-way from grants until stage 7; `app_role` enum left unchanged.
+- Authorization harness (`supabase/tests/authorization`) re-based on the current tree before use; `fingerprint.sql` run before each deployment.
+
+## Decisions needed with this plan
+
+1. Option 2 as the access model.
+2. The administrator keeps all three admin roles at migration (recommended), or is split now.
+3. Studio governed separately as described.
+4. The five credential decisions in Part B.
+
+## Not verified in this planning step
+
+- The Reporting Studio's current access rules (first Phase 2 step).
+- Whether the three Healthcare roles differ on any screen beyond the database rules (read is shared by all three, write is admin and Healthcare admin only).
