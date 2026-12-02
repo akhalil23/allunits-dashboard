@@ -26,3 +26,17 @@
 - [ ] Waiting on the owner: sign-in service password rules (minimum 12, four character types), a second administrator, SP Office lists returned, role bundles confirmed
 
 Open points to report: per-unit reports cannot be stored today (existing database rule admits only university and per-pillar reports); unit AI insights card is not shown on any screen, so the candidate limits that service to executive roles; backend sign-in vs. no-lookup sign-in to be decided on test evidence.
+
+## SP Hub 2.0 — Accelerated parallel workstreams (instructions of 2 Dec 18:22 UTC)
+- [x] A: credential safeguards regression (23/23), snapshot reliability (27/27), native sign-in protections reviewed, deployment readiness written
+- [x] B: access foundation, catalogue, grants, audit, decision engine, delegation, shadow comparison, several grants, reviews — `security/phase2/candidate/`, tested with `supabase/tests/access/run.sh` (22/22)
+- [x] B: staged `access-admin` backend function and shared capability check, tested locally over HTTP
+- [x] B+C: staging preview at `/staging` (gateway, Access Management Center) on synthetic data, preview hosts only
+- [x] D: provisional Healthcare published-period interface and Dashboard V3 design on synthetic data (`/staging/healthcare`)
+- [x] Deliverables in Files: sp-hub-2.0/accelerated (documents 1–7, evidence)
+- [ ] B: cut-over scripts moving the 52 database rules and 10 backend functions to capabilities, behind the before/after matrix (adapt `supabase/tests/authorization` to the current tree first)
+- [ ] B: pillar and Healthcare-goal enforcement on reader, reports, saved sessions; server-built advisor context; 5-minute report links; administrator-reset confirmation
+- [ ] B+C: wire gateway and Access Management Center to real sign-in and `access-admin` (isolated)
+- [ ] E: identity link table for SSO (design only until approved)
+- [ ] Waiting on the owner: seven role-bundle decisions (document 2 §5); safeguards authorization, date and sign-in settings; second administrators; SP Office lists; Healthcare decisions H1–H9
+
