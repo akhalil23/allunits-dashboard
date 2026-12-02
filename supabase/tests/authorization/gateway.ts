@@ -159,7 +159,18 @@ realServe({ port: PORT, hostname: "127.0.0.1", onListen() {} }, async (req) => {
       return await h(req);
     }
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (url.pathname.startsWith("/auth/v1/")) return await auth(req, url);
+    if (url.pathname.startsWith("/auth/v1/")) {
+      // With GW_AUTH set, a real sign-in service answers instead of the stand-in (credential tests).
+      const real = Deno.env.get("GW_AUTH");
+      if (!real) return await auth(req, url);
+      const headers = new Headers(req.headers); headers.delete("host");
+      const r = await realFetch(real + url.pathname.replace("/auth/v1", "") + url.search, {
+        method: req.method, headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : await req.arrayBuffer(),
+      });
+      const out = new Headers(r.headers);
+      for (const [k, v] of Object.entries(cors)) out.set(k, v);
+      return new Response(r.body, { status: r.status, headers: out });
+    }
     if (url.pathname.startsWith("/rest/v1")) {
       const headers = new Headers(req.headers);
       const apikey = headers.get("apikey");
