@@ -23,6 +23,7 @@ export type Database = {
           name: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -60,6 +61,7 @@ export type Database = {
           source_row: number | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           accountable?: string | null
           action_id: string
@@ -133,6 +135,7 @@ export type Database = {
           spoc: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           action_kpi_text?: string | null
           code: string
@@ -192,6 +195,7 @@ export type Database = {
           step_id: string
           year_label: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           amount_raw?: string | null
@@ -234,19 +238,20 @@ export type Database = {
           description: string | null
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           key: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           description?: string | null
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -261,6 +266,7 @@ export type Database = {
           import_batch_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           champion?: string | null
           code: number
@@ -312,6 +318,7 @@ export type Database = {
           status: string
           warning_count: number
         }
+        ComputedFields: never
         Insert: {
           error_count?: number
           filename: string
@@ -355,6 +362,7 @@ export type Database = {
           target_value: number | null
           target_value_raw: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           direction?: string
@@ -407,6 +415,7 @@ export type Database = {
           label: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           is_current?: boolean
@@ -440,6 +449,7 @@ export type Database = {
           status: string | null
           step_id: string
         }
+        ComputedFields: never
         Insert: {
           blocker_category?: string | null
           blocker_details?: string | null
@@ -511,6 +521,7 @@ export type Database = {
           row_ref: string | null
           severity: string
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           created_at?: string
@@ -547,6 +558,7 @@ export type Database = {
           name: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -564,21 +576,22 @@ export type Database = {
           id: string
           month: string
           observed_at: string
-          payload: Json
+          payload: NonNullable<Json>
           publication_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           month: string
           observed_at?: string
-          payload: Json
+          payload: NonNullable<Json>
           publication_id: string
         }
         Update: {
           id?: string
           month?: string
           observed_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           publication_id?: string
         }
         Relationships: [
@@ -596,7 +609,7 @@ export type Database = {
           attempt_number: number
           budget_status: string | null
           completed_at: string | null
-          details: Json
+          details: NonNullable<Json>
           duration_ms: number | null
           error_message: string | null
           id: string
@@ -607,11 +620,12 @@ export type Database = {
           units_failed: number
           units_succeeded: number
         }
+        ComputedFields: never
         Insert: {
           attempt_number: number
           budget_status?: string | null
           completed_at?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           duration_ms?: number | null
           error_message?: string | null
           id?: string
@@ -626,7 +640,7 @@ export type Database = {
           attempt_number?: number
           budget_status?: string | null
           completed_at?: string | null
-          details?: Json
+          details?: NonNullable<Json>
           duration_ms?: number | null
           error_message?: string | null
           id?: string
@@ -652,6 +666,7 @@ export type Database = {
           next_retry_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active_month?: string | null
           active_publication_id?: string | null
@@ -697,6 +712,7 @@ export type Database = {
           succeeded_units: number
           total_units: number
         }
+        ComputedFields: never
         Insert: {
           budget_included?: boolean
           created_at?: string
@@ -724,16 +740,17 @@ export type Database = {
           id: string
           month: string
           observed_at: string
-          payload: Json
+          payload: NonNullable<Json>
           publication_id: string
           unit_id: string
           view_type: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           month: string
           observed_at?: string
-          payload: Json
+          payload: NonNullable<Json>
           publication_id: string
           unit_id: string
           view_type: string
@@ -742,7 +759,7 @@ export type Database = {
           id?: string
           month?: string
           observed_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           publication_id?: string
           unit_id?: string
           view_type?: string
@@ -766,6 +783,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           auth_email: string
           created_at?: string | null
@@ -800,6 +818,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           academic_year?: string
           created_at?: string
@@ -843,14 +862,15 @@ export type Database = {
           created_at: string
           id: string
           on_track_pct: number
-          pillar_data: Json
+          pillar_data: NonNullable<Json>
           reporting_cycle: string
           risk_index: number
           term: string
           total_items: number
-          unit_data: Json
+          unit_data: NonNullable<Json>
           view_type: string
         }
+        ComputedFields: never
         Insert: {
           academic_year: string
           applicable_items?: number
@@ -861,12 +881,12 @@ export type Database = {
           created_at?: string
           id?: string
           on_track_pct?: number
-          pillar_data?: Json
+          pillar_data?: NonNullable<Json>
           reporting_cycle: string
           risk_index?: number
           term: string
           total_items?: number
-          unit_data?: Json
+          unit_data?: NonNullable<Json>
           view_type?: string
         }
         Update: {
@@ -879,12 +899,12 @@ export type Database = {
           created_at?: string
           id?: string
           on_track_pct?: number
-          pillar_data?: Json
+          pillar_data?: NonNullable<Json>
           reporting_cycle?: string
           risk_index?: number
           term?: string
           total_items?: number
-          unit_data?: Json
+          unit_data?: NonNullable<Json>
           view_type?: string
         }
         Relationships: []
@@ -898,6 +918,7 @@ export type Database = {
           unit_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -924,22 +945,23 @@ export type Database = {
           budget_utilization: number
           completion_pct: number
           created_at: string
-          filters: Json
+          filters: NonNullable<Json>
           id: string
           label: string
-          metrics: Json
+          metrics: NonNullable<Json>
           notes: string | null
           on_track_pct: number
-          pillar_data: Json
+          pillar_data: NonNullable<Json>
           reporting_cycle: string
           risk_index: number
           term: string
           total_items: number
-          unit_data: Json
+          unit_data: NonNullable<Json>
           updated_at: string
           user_id: string
           view_type: string
         }
+        ComputedFields: never
         Insert: {
           academic_year: string
           applicable_items?: number
@@ -947,18 +969,18 @@ export type Database = {
           budget_utilization?: number
           completion_pct?: number
           created_at?: string
-          filters?: Json
+          filters?: NonNullable<Json>
           id?: string
           label?: string
-          metrics?: Json
+          metrics?: NonNullable<Json>
           notes?: string | null
           on_track_pct?: number
-          pillar_data?: Json
+          pillar_data?: NonNullable<Json>
           reporting_cycle: string
           risk_index?: number
           term: string
           total_items?: number
-          unit_data?: Json
+          unit_data?: NonNullable<Json>
           updated_at?: string
           user_id: string
           view_type?: string
@@ -970,18 +992,18 @@ export type Database = {
           budget_utilization?: number
           completion_pct?: number
           created_at?: string
-          filters?: Json
+          filters?: NonNullable<Json>
           id?: string
           label?: string
-          metrics?: Json
+          metrics?: NonNullable<Json>
           notes?: string | null
           on_track_pct?: number
-          pillar_data?: Json
+          pillar_data?: NonNullable<Json>
           reporting_cycle?: string
           risk_index?: number
           term?: string
           total_items?: number
-          unit_data?: Json
+          unit_data?: NonNullable<Json>
           updated_at?: string
           user_id?: string
           view_type?: string
