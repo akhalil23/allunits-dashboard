@@ -14,14 +14,15 @@
 - [ ] Sign-in redesign (Step B) — deferred; waits on confirming platform sign-in limits for backend-originated requests
 
 ## SP Hub 2.0 — Phase 1 closure, credential safeguards, Phase 2 architecture (instructions of 2 Dec 17:30 UTC)
-- [ ] Phase 1 closure confirmation and protected baseline record (commit, structure fingerprint, schedule and evidence checksums); P2-R1 recorded
-- [ ] Read-only assessment: native sign-in controls, password recovery, username enumeration, login throttling
-- [ ] Credential safeguards built under `security/` only (server-side password rules, temporary credentials, forced change that cannot be bypassed by direct requests, session revocation) and tested in the isolated stack
-- [ ] Account lists for SP Office confirmation: named unused Board accounts, numbered placeholders, all 37 predictable-password Board accounts, 26 unit accounts, Pillar Champion handover (no account changed)
-- [ ] Controlled credential-rotation runbook
-- [ ] Healthcare Reporting Studio access model reviewed read-only
-- [ ] Revised Phase 2 architecture, complete capability and scope matrix, migration and rollback strategy (documents only; no tables, no migration)
-- [ ] Remaining risks and GO/NO-GO; delivered in Files
-- [ ] Not authorized, waiting on separate approval: production deployment of the safeguards, any password reset or suspension, Phase 2 isolated implementation, Step B
+- [x] Phase 1 closure confirmation and protected baseline record; P2-R1 recorded
+- [x] Read-only assessment of native sign-in controls, recovery, username enumeration, throttling
+- [x] Credential safeguards built under `security/phase1/candidate-credentials/` and tested in isolation (23/23 backend, 61/61 app, browser flow)
+- [x] Account lists for SP Office confirmation (no account changed)
+- [x] Controlled credential-rotation runbook
+- [x] Healthcare Reporting Studio access model reviewed read-only (from its source)
+- [x] Revised Phase 2 architecture, capability and scope matrix, migration and rollback strategy (documents only)
+- [x] Remaining risks and GO/NO-GO delivered (Files: sp-hub-2.0/phase1-closure)
+- [ ] Waiting on the owner's separate approval: production deployment of the safeguards; any password reset or suspension; creating individual Pillar Champion accounts; Phase 2 isolated implementation; Step B
+- [ ] Waiting on the owner: sign-in service password rules (minimum 12, four character types), a second administrator, SP Office lists returned, role bundles confirmed
 
 Open points to report: per-unit reports cannot be stored today (existing database rule admits only university and per-pillar reports); unit AI insights card is not shown on any screen, so the candidate limits that service to executive roles; backend sign-in vs. no-lookup sign-in to be decided on test evidence.
