@@ -23,6 +23,7 @@
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { resolveActivePublication } from "./publication.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -105,12 +106,7 @@ async function fetchLiveUnit(unitId: string, baseUrl: string, serviceKey: string
 }
 
 async function fetchLatestMonthlyUnitFallbacks(admin: ReturnType<typeof createClient>) {
-  const { data: pub } = await admin
-    .from('monthly_snapshot_publications')
-    .select('id, month, published_at, total_units, succeeded_units, budget_included')
-    .order('published_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const pub = await resolveActivePublication(admin);
 
   if (!pub) return { publication: null, unitsById: new Map<string, unknown>() };
 
@@ -364,12 +360,8 @@ serve(async (req) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data: pub } = await admin
-      .from('monthly_snapshot_publications')
-      .select('id, month, published_at, total_units, succeeded_units, budget_included')
-      .order('published_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    // Single source of truth for which publication every dashboard reads.
+    const pub = await resolveActivePublication(admin);
 
     if (!pub) {
       return new Response(JSON.stringify({
