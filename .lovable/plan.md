@@ -1,130 +1,89 @@
-# SP Hub 2.0 — Phase 1 closure and Phase 2 Modular Access Architecture (plan for review)
+# Final release decisions: credential rollback guard, password-setting check, Healthcare requirements
 
-Nothing in this plan changes production until you approve each stage. No new tables, permission changes, gateway redesign, sign-in changes, password resets or account deactivations happen in this planning step.
+Your decisions are recorded. The frozen candidate `d484cb3` is untouched. Reading it against your two credential
+conditions found two genuine issues; both need a small, targeted correction before the safeguards are deployed.
 
-## Part A — Phase 1 closure
+## What I confirmed by reading the frozen candidate
 
-**Checked on the live system now (read-only)**
+| Your condition | Finding |
+|---|---|
+| Safeguards independently deployable | Confirmed. They depend on nothing from Phase 2; Phase 2 depends on them. |
+| "Require current password" must not interfere with administrator resets or mandatory changes | By design it does not: both go through the backend, which sets the password with service authority; the mandatory change checks the current password itself. But the isolated tests never ran with this setting switched on, so it is not proven. |
+| Same setting, today's live screen | Issue 1. Today's "change password" screen sends no current password. If the setting is switched on before the new app is live (the documented order), or left on after an app rollback, that screen is refused. |
+| Rollback must not restore access to a credential-locked account | Issue 2. The current rollback script removes the lock check for everyone. The existing test shows it: an account waiting for its mandatory change reads data again after rollback. An expired temporary password would also stop expiring, and a session ended by an administrator would work again until its token ends (up to one hour). |
+| Rollback must not undermine completed rotations | Passwords are not touched, so rotated passwords stay. The password rules stay too, provided the sign-in settings are not rolled back. |
 
-- Temporary test identity: gone. 110 accounts, 110 profiles, 110 role assignments (1 admin, 1 University viewer, 80 Board, 1 Pillar Champion, 26 unit, 1 Healthcare executive). No account created on 2 Dec, none without a password, none with zero or several roles, no leftover role or profile rows, no open session for a test account.
-- Test count 46 → 43: the 3 missing tests cover the deferred sign-in step (Step B). They stay with that candidate and still pass in isolation. No Step A test was removed.
+## Proposed corrections (credential safeguards only)
 
-**On approval (documents only, no system change)**
+1. **Guarded rollback.** The rollback script refuses, and changes nothing, while any account is locked: a mandatory
+   change pending, a temporary password unexpired or expired-unused, or sessions ended within the last token lifetime.
+   The message lists counts only. Same principle as the Phase 2 rollback.
+2. **Safe retreat while accounts are locked.** The app and backend functions can go back; the database lock stays.
+   Locked accounts remain locked and are resolved forward (owner sets the password, or an administrator issues a new
+   temporary one after the forward fix). Recorded as the only permitted partial rollback, and tested in that mixed state.
+3. **Setting order.** "Require current password" is switched on last, after the new app is live and checked, and
+   switched off first in any rollback. Length, character types and the leaked-password check stay first, and are never
+   rolled back.
+4. **Proof with the setting on.** The isolated sign-in service runs with the setting on for the candidate, with checks
+   that an administrator reset, a mandatory change and an ordinary change all still work, and that a direct change
+   without the current password is refused. If the local service version cannot express the setting, this is checked
+   on deployment day with the temporary test account instead, and said so.
+5. **Tests.** Replace the present rollback test with: refused while locked; locked account still locked after an app
+   and function rollback; allowed only when nobody is locked; rotated accounts unchanged throughout.
 
-1. Baseline record: the deployed commit, the structure fingerprint, both schedule checksums and the evidence checksums saved as "Phase 1 protected baseline". Any later change is compared against it.
-2. Closure note added to the Phase 1 collection with the two confirmations above.
-3. Requirement P2-R1 recorded: a person holding several roles must see every workspace they are entitled to, never an empty page.
-4. Evidence and safeguards kept as they are; nothing deleted.
+These touch frozen paths (the credential rollback script, its tests and the checklist), so they produce a new frozen
+version. Nothing else changes. No Phase 2 file, gateway file or Healthcare file is edited.
 
-## Part B — Five credential decisions (independent priority)
+## Regression and re-freeze
 
-| # | Decision | Recommended | What it means in practice |
-|---|---|---|---|
-| 1 | Pillar Champion: shared or individual accounts | Individual accounts; rotate the shared password the day you approve | Needs a list of champions. Shared account is retired after handover. Individual accounts are traceable and can map to SSO. |
-| 2 | 71 unused Board accounts | Suspend the 31 named ones; suspend the 40 numbered placeholders now, remove after you confirm nobody expects them | Reversible in one step. A Board member who returns asks the SP office to be reactivated. |
-| 3 | Delivery channel for temporary passwords | In person or by phone from the SP office, username and password never together | Slower than email, no password in a mailbox. |
-| 4 | Named contact per unit and rotation date | SP office collects 26 contacts; rotate over three working days, the 15 inactive units first, after the 1 Jan sync | One week's notice to units; support requests spread over three days. |
-| 5 | Build three safeguards first: refuse weak passwords, a blocking "set your password" screen, generated temporary passwords | Approve, built and tested in isolation like Step A | Without them a rotated account can be set back to a weak password. Rotation starts only after they are live. |
+- Run the complete regression (`run-all.sh`) once on the corrected version and freeze it with a new record, archive
+  and checksums. The record states exactly what differs from `d484cb3`, which is kept in Files.
+- Before the production cut-over, run the complete regression again on the exact frozen release, as a release gate.
 
-Order: decision 5 → 1 → 2 → 4, all completed before any new group of users is given access.
+## Healthcare integration requirements document
 
-## Part C — Phase 2 architecture
+One concise document in Files, in two parts.
 
-### Options compared
+**Confirmed architecture (your decisions H1–H9)**
+- Stable identifiers for goals, actions, steps and optional tracks; action-level KPIs; versioned KPI definitions.
+- Authorized, immutable, versioned publications; controlled corrections.
+- The Reporting Studio owns authoritative reporting values. Healthcare V3 may calculate approved aggregations,
+  coverage, comparisons and derived indicators from published data, each defined once, never duplicating a Studio formula.
+- KPI semantics: direction, unit, baseline, target period, aggregation rule, missing-data handling.
+- Budget: planned, allocated and utilized where authoritative; anything unsupported is shown as unavailable, never zero.
+- One-way, authenticated, versioned published-period interface with publication identity, schema version, integrity
+  validation, completeness checks, idempotency and atomic acceptance.
+- Existing Healthcare viewer permissions; goal-specific access disabled.
+- Goal 3 pilot preserved until V3 acceptance, then archived without deletion.
+- Deployed database and authorization verification inside the Studio before any real data.
 
-| Option | How it works | Strength | Weakness | Verdict |
-|---|---|---|---|---|
-| 1. Several rows in today's role list | Same eight roles, more than one per person | Smallest change | Role still mixes workspace, permission and scope; every new combination needs a new role and new rules | Rejected |
-| 2. Scoped roles built from capabilities | A person receives grants: role + workspace + scope. Each role is a named bundle of capabilities | Covers every requirement; administrators still think in roles; rules check capabilities, so new roles need no rule changes | More structure to build and test | **Recommended** |
-| 3. Capabilities granted directly to people | No roles, each permission per person | Maximum flexibility | Unmanageable and hard to review at 110+ accounts | Rejected |
-| 4. Permissions carried in the sign-in token or SSO groups | Access read from the token | Natural with SSO | SSO does not exist yet; changes take up to an hour to apply; revocation is weak | Rejected as the source of truth; SSO groups may later feed Option 2 |
+**Requiring Healthcare stakeholder approval**
+- The calculation methodology itself, and the list of analyses V3 is allowed to derive.
+- Per-KPI values of the semantics above; who approves a new KPI definition version.
+- Track structure; whether a step may move between actions.
+- Publishing authority and correction procedure; publication calendar.
+- Authoritative sources for allocated and utilized amounts; fiscal-year definition.
+- Technical owner of the Studio side of the interface and of the shared secret.
+- Evidence and sign-off for the Studio verification (H9); V3 acceptance criteria and the archive decision for the pilot.
 
-### Proposed entitlement model (Option 2)
+It also lists what the present provisional interface lacks against these decisions (tracks, action-level KPIs, KPI
+definition versions, baselines, allocated and utilized amounts, an "unavailable" state, integrity and idempotency
+fields) as requirements for the next interface version. No interface code is changed now.
 
-- **Workspaces:** Platform, University, Healthcare. Healthcare Reporting Studio is governed on its own (below).
-- **Capabilities:** small fixed catalogue, for example Platform: manage accounts, monitor sync. University: executive view, pillar view, unit view, read reports, manage reports, use advisor, tracker. Healthcare: read, manage imports, use advisor.
-- **Roles:** named bundles of capabilities inside one workspace.
-- **Grant:** person + role + scope (all, unit, pillar, Healthcare goal, extensible) + active flag + optional end date + who granted it and why.
-- **Rules:** a person may hold any number of grants; access is the union; no grant means no access; a unit-scoped grant never widens to other units; inactive or expired grants count for nothing.
-- **Administration split:** Platform admin (accounts, platform admins), University admin (University grants), Healthcare admin (Healthcare grants). No workspace admin can grant in another workspace.
+## Not done under this plan
 
-### Migration mapping of the eight existing roles
-
-| Today | Live accounts | Becomes |
-|---|---|---|
-| admin | 1 | Platform admin + University admin + Healthcare admin (same reach as today; can be split later by your decision) |
-| university_viewer | 1 | University executive viewer, scope all |
-| board_member | 80 | University Board viewer, scope all, reports limited to University and per-pillar as today |
-| pillar_champion | 1 | University pillar viewer, scope all pillars as today; per-pillar scope becomes possible |
-| unit_user | 26 | University unit viewer, scope = current unit |
-| healthcare_admin | 0 | Healthcare admin |
-| healthcare_executive | 1 | Healthcare executive viewer |
-| healthcare_viewer | 0 | Healthcare viewer |
-
-Usernames, passwords, saved sessions and history stay untouched. Suspended accounts stay suspended.
-
-### Backend enforcement
-
-- One decision point in the database answers "may this person do X on scope Y". Database rules and every backend function use it; nothing decides access from the browser or from token contents.
-- Each backend function declares the capability it needs instead of a role list. Unknown capability, failed lookup or no grant is a refusal.
-- Today's helper checks stay in place and are re-pointed at the new decision point, so existing rules keep working during the transition.
-- The app asks the backend for the person's workspaces and capabilities and builds the menu from that (resolves P2-R1). Page guard stays deny-by-default.
-- Snapshot pipeline, Healthcare data and calculations are not altered; only who may read them is expressed differently.
-
-### Administrative workflow
-
-Add or remove a grant with a reason; optional end date; no self-granting; the last Platform admin cannot be removed; every change recorded with who, when and why; a periodic access review list per workspace; suspension stays a single switch.
-
-### Healthcare Reporting Studio
-
-Stays a separate system with its own access list and its own administrators. A Healthcare grant in the Hub gives nothing in the Studio and the reverse. First Phase 2 step: confirm the Studio's current access rules read-only before finalizing this interface.
-
-### SSO compatibility
-
-Grants attach to the internal account, not to an email or username. A later identity link (institution identity → account) lets SSO replace passwords without touching grants. One person per account is a precondition, which is why the credential decisions come first.
-
-### Controlled migration
-
-1. Build and test in isolation.
-2. Checkpoint: 1 Jan scheduled sync succeeds on the Phase 1 baseline.
-3. Add the new structure to production, unused; copy the 110 assignments into grants.
-4. Shadow period: old and new decisions computed side by side, differences recorded; target zero.
-5. Switch enforcement, one function group at a time: admin tools, University, Healthcare.
-6. New admin screens; multi-role accounts allowed.
-7. Retire the old role list only after one further clean monthly sync.
-
-### Testing
-
-- Isolated stack only, synthetic accounts, outbound requests blocked.
-- Equivalence: every existing role shape gets exactly the access it has today (the 546-check matrix repeated on old and new).
-- New cases: multi-role, mixed workspaces, scope boundaries (unit, pillar, goal), expired, suspended, no grant, self-grant, cross-workspace admin attempts.
-- Direct database checks per identity and table; browser checks per role and for multi-role menus.
-- Snapshot reliability suite (27) and Healthcare byte-identity comparison before every stage.
-
-### Rollback safeguards
-
-- Stages 3–4 add only; removing them restores the baseline exactly.
-- During stages 5–6 the old role list is kept current, with one switch back to the old decision path.
-- Backups with checksums in Files before every stage; structure fingerprint before and after.
-- Never roll back to pre-Step-A functions; correct forward.
+No production deployment, account change, sign-in setting change, SSO activation or real Healthcare data. The
+1 January synchronization remains the checkpoint for Phase 2 production migration. The gateway review and the
+credential deployment arrangements stay with you.
 
 ## Technical details
 
-- New tables (names provisional): `access_capabilities`, `access_roles`, `access_role_capabilities`, `access_grants` (user_id, role_key, scope_type, scope_value, is_active, expires_at, granted_by, reason), `access_audit_log`; later `identity_links`. All with row-level security, no browser writes; changes go through security-definer functions that check the granter's own admin capability.
-- Decision function `access_can(_user_id, _capability, _scope_type, _scope_value)` (security definer, stable), keeping the `authz_may_inspect` self/admin/service restriction. `has_role`, `hc_can_read`, `hc_can_write`, `get_user_role`, `get_user_unit` become wrappers over it during transition, so the existing policies need no rewrite at switch time.
-- `supabase/functions/_shared/authz.ts`: `authorize(req, roles)` gains `authorizeCapability(req, capability, scope)`; the "exactly one role" rule is replaced by the union of active grants; `Caller` returns capabilities and scopes.
-- `src/lib/route-access.ts` and `AuthContext`: allow-list keyed by capability; landing page chosen from entitled workspaces.
-- `user_roles` kept in sync one-way from grants until stage 7; `app_role` enum left unchanged.
-- Authorization harness (`supabase/tests/authorization`) re-based on the current tree before use; `fingerprint.sql` run before each deployment.
-
-## Decisions needed with this plan
-
-1. Option 2 as the access model.
-2. The administrator keeps all three admin roles at migration (recommended), or is split now.
-3. Studio governed separately as described.
-4. The five credential decisions in Part B.
-
-## Not verified in this planning step
-
-- The Reporting Studio's current access rules (first Phase 2 step).
-- Whether the three Healthcare roles differ on any screen beyond the database rules (read is shared by all three, write is admin and Healthcare admin only).
+- `security/phase1/candidate-credentials/database/04_rollback.sql`: add a guard block that raises when
+  `account_credentials` holds a row with `must_change_password`, or `sessions_valid_after` newer than now minus the
+  token lifetime; keep `has_role` gate and the session-snapshot policy otherwise untouched.
+- `supabase/tests/credentials/setup.sh`: candidate sign-in service started with the require-current-password setting;
+  `cred_test.ts`: test 19 replaced by the four cases above, new case for the setting.
+- Project rule "do not add Healthcare calculations" to the provisional feed is reworded to H3: only approved derived
+  analyses, after the methodology is approved; the feed stays synthetic-only.
+- Deployment checklist and runbook: setting order and partial-rollback rule; reissued in the readiness document.
+- New freeze: `release/FREEZE.md`, `verify-freeze.sh`, archives under `sp-hub-2.0/frozen-candidate-2`.
