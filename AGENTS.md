@@ -40,5 +40,4 @@
 - Cut-over order is script 12, then the cut-over functions; the Access Management Center is used only after both. Why: old functions read `user_roles`, which grants never write back.
 - Phase 2 app candidate rules (generated copies, page access by capability, rollback limit): `security/phase2/AGENTS.md`. Why: folder-specific.
 - Full regression is `supabase/tests/run-all.sh <evidence folder under /mnt/documents>`. Why: it restarts every service and proves running versions match the source.
-- The release candidate is frozen (`release/FREEZE.md`, checked by `release/verify-freeze.sh`); change a frozen path only for a genuine defect, then re-run the full regression and write a new freeze record. Why: owner decision; what is deployed must be what was tested.
-- Report links last five minutes from the cut-over, set only in `derive_app.py` (`hooks/use-reports.ts`); the live app keeps one hour until then. Why: owner decision; a link issued before a revocation works until it expires.
+- The release candidate is frozen (`release/FREEZE.md`); change a frozen path only for a genuine defect, then re-run the full regression and re-freeze. Why: what is deployed must be what was tested.
