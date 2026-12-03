@@ -7,3 +7,4 @@
 - The snapshot suite reads `snapshot-pipeline/fixtures/export` (synthetic content, real structure); the original backup in Files is used only by `fixtures/verify_backup.sh`. Why: the suite must not depend on, or copy, production payloads.
 - Report-file behaviour is tested through the real storage service started by `integrated/storage.sh` (pinned release), not through table inserts alone. Why: signed links, expiry and deletion only exist in the service.
 - A new running service gets a `/health` source fingerprint check in `integrated/final_test.ts` (F01). Why: every result must come from the source on disk.
+- The authorization suite's "before" stack and overlays were built from commit `622729d` (pre-Step-A); adapt `setup.sh`/`overlay.sh` before re-running it on the current tree. Why: the project itself now holds the hardened code.
