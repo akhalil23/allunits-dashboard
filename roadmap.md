@@ -56,6 +56,11 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Rollback guarded: allowed before several grants, refused afterwards until accounts are reconciled
 - [x] Snapshot suite on a permanent synthetic fixture; original backup kept for integrity comparison only
 - [x] `supabase/tests/run-all.sh` runs every suite from a clean start; deliverables in Files: sp-hub-2.0/release-candidate
-- [ ] Shorten report links from 1 hour to 5 minutes at cut-over (a link issued before a revocation works until it expires — same as today)
+- [x] Report links: five minutes in the candidate, applied at cut-over (approved 3 Dec); a link issued before a revocation works until it expires
 - [ ] Pillar and Healthcare-goal enforcement on every resource before those grants can be offered
 - [ ] Waiting on the owner: production gates R1 onward (report section 7), each needing separate authorization; 1 January sync checkpoint
+
+## SP Hub 2.0 — Frozen release candidate (instructions of 3 Dec 16:10 UTC)
+- [x] Candidate frozen: source, database scripts, fixtures, evidence, production build, test runner (`release/FREEZE.md`; Files: sp-hub-2.0/frozen-candidate)
+- [x] Credential safeguards deployment checklist, staging acceptance walkthrough, Healthcare H1–H9 recommendations delivered
+- [ ] Waiting on the owner: safeguards date and authorization; the two password settings; second Platform administrator; SP Office lists; answers to H1–H9; staging acceptance; 1 January sync checkpoint

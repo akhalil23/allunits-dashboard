@@ -84,6 +84,12 @@ EDITS = {
   ("  const { data: role } = useUserRole();", "  const { data: entitlements } = useEntitlements();"),
   ("  if (role?.role !== 'board_member') return null;", "  if (!holdsRole(entitlements, 'university_board_viewer')) return null;"),
  ],
+ # Owner decision of 3 Dec 2026: report links last five minutes from the cut-over (one hour today).
+ "hooks/use-reports.ts": [
+  (" * Throws on failure. URLs expire after 1 hour.\n", " * Throws on failure. A link works for five minutes; one issued before access was withdrawn works until it expires.\n"),
+  ("export async function getReportFileUrl(", "export const REPORT_LINK_SECONDS = 5 * 60;\n\nexport async function getReportFileUrl("),
+  ("    .createSignedUrl(filePath, 60 * 60);", "    .createSignedUrl(filePath, REPORT_LINK_SECONDS);"),
+ ],
  "hooks/use-gsr-data.ts": [
   (IMPORT, ENT_IMPORT.replace("{ can }", "{ canScope }")),
   ("  const { data: userRole, isLoading: roleLoading } = useUserRole();", "  const { data: entitlements, isLoading: roleLoading } = useEntitlements();"),

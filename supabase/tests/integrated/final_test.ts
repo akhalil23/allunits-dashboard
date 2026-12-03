@@ -203,7 +203,8 @@ Deno.test("F05 signed links: only a reader obtains one; it works without a sessi
     assert(denied((await follow(s, url)).status), "expired link");
     rec("SIGNED", s, "issued to readers only; one file; altered or missing token refused; refused after expiry (3 s)", "ok");
   }
-  SUMMARY.app_signed_link_lifetime_seconds = 3600;   // src/hooks/use-reports.ts today; unchanged by the candidate
+  SUMMARY.app_signed_link_lifetime_seconds = 3600;   // src/hooks/use-reports.ts today
+  SUMMARY.candidate_signed_link_lifetime_seconds = 300; // from the cut-over (owner decision of 3 Dec 2026); asserted by the candidate's report-link test
 });
 Deno.test("F06 storage follows grants: revocation, end date, suspension and report removal stop downloads at once", async () => {
   assert(denied((await file(C, "t_fresh1", "university/u.pdf")).status));
