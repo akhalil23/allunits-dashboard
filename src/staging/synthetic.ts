@@ -68,3 +68,9 @@ export const SYNTHETIC_PERIODS: PublishedPeriod[] = [
   period('2026-Q2', 'Q2 2026', '2026-07-15T09:00:00Z', 2, -12),
   period('2026-Q3', 'Q3 2026', '2026-10-13T09:00:00Z', 1, 0),
 ];
+
+// Everything "received" in the design preview: the three shown periods, the first issue of Q2 that was later
+// replaced, a Q4 that is still a draft and a payload that breaks the contract. Only valid, newest versions are shown.
+const draftQ4 = { ...period('2026-Q4', 'Q4 2026', '2027-01-12T09:00:00Z', 1, 8), period: { code: '2026-Q4', label: 'Q4 2026', status: 'draft', publishedAt: '2027-01-12T09:00:00Z', version: 1 } };
+const broken = (() => { const p = JSON.parse(JSON.stringify(period('2026-Q3', 'Q3 2026', '2026-10-20T09:00:00Z', 2, 0))); p.goals[0].actions[0].steps[0].progressPct = 140; delete p.goals[0].actions[1].steps[1].blocker; return p; })();
+export const SYNTHETIC_RECEIVED: unknown[] = [period('2026-Q2', 'Q2 2026', '2026-07-09T09:00:00Z', 1, -16), ...SYNTHETIC_PERIODS, draftQ4, broken];

@@ -1,11 +1,11 @@
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CalendarCheck, Lock } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarCheck, FileCheck2, Lock } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Badge } from '@/components/ui/badge';
-import { scopes } from '../engine';
-import { periodChanges, publishedPeriods, scopedPeriod, summarize, type FeedStatus, type PublishedPeriod } from '../healthcare-feed';
+import { can, scopes } from '../engine';
+import { feedReceipts, periodChanges, publishedPeriods, replacedVersions, scopedPeriod, summarize, type FeedStatus, type PublishedPeriod } from '../healthcare-feed';
 import { useHub } from '../context';
-import { SYNTHETIC_PERIODS } from '../synthetic';
+import { SYNTHETIC_RECEIVED } from '../synthetic';
 
 const STATUS_COLOR: Record<FeedStatus, string> = { Done: 'hsl(161 100% 32%)', 'In Progress': 'hsl(190 60% 50%)', 'Not Started': 'hsl(215 12% 55%)', Blocked: 'hsl(0 70% 55%)' };
 const ORDER: FeedStatus[] = ['Done', 'In Progress', 'Not Started', 'Blocked'];
@@ -63,7 +63,7 @@ export default function HealthcareV3() {
   const { state, me } = useHub();
   const [params, setParams] = useSearchParams();
   const held = scopes(state, me, 'healthcare.data.read');
-  const periods = publishedPeriods(SYNTHETIC_PERIODS);
+  const periods = publishedPeriods(SYNTHETIC_RECEIVED);
   const current = periods.find((p) => p.period.code === params.get('period')) ?? periods[periods.length - 1];
   const view = current ? scopedPeriod(current, held) : null;
   if (!view) {
@@ -76,6 +76,9 @@ export default function HealthcareV3() {
   const previousFull = periods[periods.indexOf(current) - 1];
   const previous = previousFull ? scopedPeriod(previousFull, held) : null;
   const changes = previous ? periodChanges(previous, view).filter((c) => !goalFilter || c.goal === goalFilter) : [];
+  const replaced = replacedVersions(SYNTHETIC_RECEIVED, current);
+  const receipts = can(state, me, 'healthcare.data.manage') ? feedReceipts(SYNTHETIC_RECEIVED) : [];
+  const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   const setGoal = (code: string | null) => setParams((prev) => { const n = new URLSearchParams(prev); if (code) n.set('goal', code); else n.delete('goal'); return n; }, { replace: true });
   return (
     <div className="space-y-5">
@@ -84,6 +87,7 @@ export default function HealthcareV3() {
           <p className="text-xs uppercase tracking-[0.2em] text-primary font-semibold">Healthcare Dashboard V3 · design preview</p>
           <h1 className="font-display text-2xl font-semibold mt-1">Healthcare Strategic Plan</h1>
           <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5"><CalendarCheck className="w-4 h-4" />Published period {view.period.label} · issued {new Date(view.period.publishedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} · version {view.period.version}</p>
+          {replaced.length > 0 && <p className="text-xs text-muted-foreground mt-1">Re-issued: this version replaces version {replaced[0].version} of {date(replaced[0].publishedAt)}. Only the newest version is shown.</p>}
         </div>
         <div className="flex rounded-lg border border-border p-0.5 bg-card" role="tablist" aria-label="Published period">
           {periods.map((p) => <button key={p.period.code} role="tab" aria-selected={p === current} onClick={() => setParams((prev) => { const n = new URLSearchParams(prev); n.set('period', p.period.code); return n; }, { replace: true })}
@@ -114,6 +118,20 @@ export default function HealthcareV3() {
             <Bar dataKey="amount" fill="hsl(161 100% 32%)" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
         </section>
       </div>
+      {m.kpis.length > 0 && (
+        <section className="rounded-xl border border-border bg-card p-4" aria-label="Published indicators">
+          <h2 className="text-sm font-medium">Indicators as published</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {m.kpis.map((k) => (
+              <div key={k.step} className="rounded-lg border border-border bg-background/40 p-3">
+                <p className="text-xs text-muted-foreground"><span className="font-mono mr-1.5">{k.step}</span>{k.label}</p>
+                <p className="mt-1.5 font-display text-xl font-semibold tabular-nums">{k.actual}<span className="text-sm font-normal text-muted-foreground"> {k.unit}</span></p>
+                <p className="text-xs text-muted-foreground">Target {k.target} {k.unit}</p>
+              </div>))}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-3">Reported value next to its target, exactly as published. No achievement rate is calculated here.</p>
+        </section>
+      )}
       <section className="rounded-xl border border-border bg-card p-4" aria-label="Changes since the previous period">
         <h2 className="text-sm font-medium">What changed since {previous ? previous.period.label : 'the previous period'}</h2>
         {!previous ? <p className="text-xs text-muted-foreground mt-2">This is the first published period; there is nothing to compare with.</p>
@@ -128,6 +146,21 @@ export default function HealthcareV3() {
         <p className="text-[11px] text-muted-foreground mt-3">A plain comparison of two published periods. No score is derived from it.</p>
       </section>
       <div className="space-y-4">{shown.goals.map((g) => <GoalPanel key={g.code} goal={g} />)}</div>
+      {receipts.length > 0 && (
+        <section className="rounded-xl border border-border bg-card p-4" aria-label="Publication log">
+          <h2 className="text-sm font-medium flex items-center gap-2"><FileCheck2 className="w-4 h-4 text-primary" />Publication log <span className="text-xs font-normal text-muted-foreground">· Healthcare administrators only</span></h2>
+          <ul className="mt-3 divide-y divide-border/60">
+            {receipts.map((r, i) => (
+              <li key={`${r.code}-${r.version}-${i}`} className="py-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+                <span className="font-medium basis-24">{r.label}</span>
+                <span className="text-xs text-muted-foreground">version {r.version ?? '—'}{r.publishedAt ? ` · ${date(r.publishedAt)}` : ''}</span>
+                <Badge variant="outline" className={`ml-auto ${r.state === 'shown' ? 'border-primary/60' : r.state === 'refused' ? 'border-destructive/70 text-red-200' : 'text-muted-foreground'}`}>{r.state === 'shown' ? 'Shown' : r.state === 'replaced' ? 'Replaced by a later version' : 'Not shown'}</Badge>
+                {r.reasons.length > 0 && <p className="basis-full text-xs text-muted-foreground">Reason: {r.reasons.join('; ')}.</p>}
+              </li>))}
+          </ul>
+          <p className="text-[11px] text-muted-foreground mt-3">A period appears on the dashboard only when it is published and complete. Drafts and payloads that break the agreed format are never shown, not even in part.</p>
+        </section>
+      )}
     </div>
   );
 }

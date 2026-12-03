@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rebuilds the isolated environment and runs the credential-safeguard suite. Never touches production.
-set -e
+set -eo pipefail
 T=$(cd "$(dirname "$0")" && pwd)
 bash $T/setup.sh > /tmp/cred_setup.log 2>&1 < /dev/null || { tail -20 /tmp/cred_setup.log; exit 1; }
 tail -1 /tmp/cred_setup.log

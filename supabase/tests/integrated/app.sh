@@ -18,7 +18,7 @@ cp $T/vite.candidate.config.ts $O/vite.harness.config.ts
 cd $O
 case "${1:-test}" in
   test)
-    bunx vitest run --maxWorkers=2 2>&1 | tee "$EV/candidate_app_tests.txt" | tail -8; rc=${PIPESTATUS[0]}
+    set +e; bunx vitest run --maxWorkers=2 > "$EV/candidate_app_tests.txt" 2>&1; rc=$?; tail -8 "$EV/candidate_app_tests.txt"
     tsgo -p tsconfig.app.json --noEmit > "$EV/candidate_app_typecheck.txt" 2>&1; trc=$?
     echo "type check exit code: $trc ($(grep -c 'error TS' "$EV/candidate_app_typecheck.txt") errors)" | tee -a "$EV/candidate_app_typecheck.txt"
     [ $rc -eq 0 ] && [ $trc -eq 0 ] ;;
@@ -34,23 +34,23 @@ Isolated test backend
 Isolated sign-in
 Healthcare V3
 synthetic people
-backfill_skipped
-second_person_required"
-    fail=0
-    {
-      echo "Release-candidate bundle check - $(date -u +%Y-%m-%dT%H:%M:%SZ) - commit $(cd $ROOT && git rev-parse --short HEAD)"
-      echo "files: $(find $O/dist -type f | wc -l), bytes: $(du -sb $O/dist | cut -f1)"
-      while IFS= read -r m; do
-        [ -z "$m" ] && continue
-        n=$(grep -rlF -- "$m" $O/dist | wc -l); echo "$(printf '%-28s' "$m") files containing it: $n"; [ "$n" -eq 0 ] || fail=1
-      done <<< "$MARKERS"
-      n=$(find $O/dist -type f \( -iname '*staging*' -o -iname '*Isolated*' -o -iname '*HealthcareV3*' -o -iname '*simulation*' \) | wc -l)
-      echo "$(printf '%-28s' 'preview file names')" "files: $n"; [ "$n" -eq 0 ] || fail=1
-      for c in "get_auth_email_by_username" "access_my_entitlements" "Access Management Center"; do
-        n=$(grep -rlF -- "$c" $O/dist | wc -l); echo "$(printf '%-28s' "control: $c")" "files containing it: $n"; [ "$n" -ge 1 ] || fail=1
-      done
-      [ $fail -eq 0 ] && echo "RESULT: clean - the release-candidate build holds the gateway and no preview code" || echo "RESULT: FAILED"
-    } | tee "$EV/candidate_bundle_check.txt"
+Migration from the single-role model
+Synthetic goal
+Champion A"
+    R="$EV/candidate_bundle_check.txt"; fail=0
+    echo "Release-candidate bundle check - $(date -u +%Y-%m-%dT%H:%M:%SZ) - commit $(cd $ROOT && git rev-parse --short HEAD)" > "$R"
+    echo "files: $(find $O/dist -type f | wc -l), bytes: $(du -sb $O/dist | cut -f1)" >> "$R"
+    while IFS= read -r m; do
+      [ -z "$m" ] && continue
+      n=$(grep -rlF -- "$m" $O/dist | wc -l); echo "$(printf '%-36s' "$m") files containing it: $n" >> "$R"; [ "$n" -eq 0 ] || fail=1
+    done <<< "$MARKERS"
+    n=$(find $O/dist -type f \( -iname '*staging*' -o -iname '*Isolated*' -o -iname '*HealthcareV3*' -o -iname '*simulation*' \) | wc -l)
+    echo "$(printf '%-36s' 'preview file names')" "files: $n" >> "$R"; [ "$n" -eq 0 ] || fail=1
+    for c in "get_auth_email_by_username" "access_my_entitlements" "Access Management Center"; do
+      n=$(grep -rlF -- "$c" $O/dist | wc -l); echo "$(printf '%-36s' "control: $c")" "files containing it: $n" >> "$R"; [ "$n" -ge 1 ] || fail=1
+    done
+    [ $fail -eq 0 ] && echo "RESULT: clean - the release-candidate build holds the gateway and no preview code" >> "$R" || echo "RESULT: FAILED" >> "$R"
+    cat "$R"
     exit $fail ;;
   serve)
     fuser -k -n tcp 55581 >/dev/null 2>&1 || true

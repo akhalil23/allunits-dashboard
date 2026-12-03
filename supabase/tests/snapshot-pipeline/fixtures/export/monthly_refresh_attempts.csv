@@ -1,0 +1,12 @@
+id,month,attempt_number,started_at,completed_at,status,duration_ms,error_message,units_succeeded,units_failed,budget_status,details,triggered_by,publication_id,lease_epoch,lease_token_hash
+530ce750-04ee-48a4-976f-38b34d466cdb,2026-05,1,2026-05-07 09:13:41.29498+00,2026-05-07 09:13:55.786+00,failed,14804,Synthetic fixture: the run failed,6,19,,{},initial,,,
+5d8dbb2a-e4cc-4388-9cd6-43b1cfcce5e7,2026-12,1,2026-12-01 02:00:04.400162+00,2026-12-02 13:00:00.060421+00,failed,125995660,Synthetic fixture: the run failed,0,0,not stored,{},cron,,,
+7457a568-f309-4516-9676-1bc4b7cc6531,2026-05,3,2026-05-07 11:30:02.558879+00,2026-05-07 11:30:22.005+00,success,19874,,25,0,Unauthorized,{},cron-retry,,,
+875ceb73-7f27-4b81-b899-53ce750c368f,2026-11,1,2026-11-01 02:00:02.639808+00,2026-11-01 02:00:36.531+00,success,35074,,26,0,Data source is temporarily rate-limited. Please retry in about a minute.,{},cron,,,
+946f7eed-ef6d-4543-9eba-4d0d9f01c46a,2026-12,3,2026-12-02 13:19:29.202075+00,2026-12-02 13:20:00.057018+00,failed,30855,Synthetic fixture: the run failed,25,0,"staged, not published",{},admin-december-resync,4d0446c4-cd08-4514-86ab-56134d38e8ab,2,
+988f6d6a-e246-414b-9375-0316a7b99f91,2026-10,1,2026-10-01 02:00:07.258739+00,2026-10-01 02:00:31.634+00,success,27054,,26,0,ok,{},cron,,,
+e35ecc26-2833-457d-970c-d923d167e323,2026-12,2,2026-12-02 13:00:04.515439+00,2026-12-02 13:00:41.627708+00,failed,37112,Synthetic fixture: the run failed,24,0,"staged, not published",{},cron-retry,930bef7b-e8dd-44f6-8bb7-511287ec67ef,1,
+e78e462a-4d97-4202-9b86-fad2f2ab9c4d,2026-09,1,2026-09-17 16:16:01.028146+00,2026-09-17 16:16:23.396+00,success,22848,,26,0,ok,{},manual-restore,,,
+e885c09c-05e2-4821-a2ec-0beb1f48d098,2026-06,1,2026-06-01 03:00:04.548743+00,2026-06-01 03:00:28.381+00,success,25022,,25,0,ok,{},cron-retry,,,
+eaa35b64-112c-4c6d-a1f9-d6fa94e9695f,2026-06,1,2026-06-01 02:00:04.157879+00,2026-06-01 02:00:15.329+00,failed,12691,Synthetic fixture: the run failed,24,1,,{},cron,,,
+f3f258b0-5732-4245-93a8-142b2a66af89,2026-05,2,2026-05-07 10:00:04.118382+00,2026-05-07 10:00:24.316+00,failed,20516,Synthetic fixture: the run failed,24,1,,{},cron-retry,,,

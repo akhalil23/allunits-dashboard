@@ -6,8 +6,8 @@ import type { UserRole } from '@/hooks/use-user-role';
 import { destinationsFor, hubAddresses } from './destinations';
 import { scopes } from './engine';
 import { grant } from './simulation';
-import { initialState, PEOPLE, SYNTHETIC_PERIODS } from './synthetic';
-import { periodChanges, periodProblems, publishedPeriods, scopedPeriod, summarize, type PublishedPeriod } from './healthcare-feed';
+import { initialState, PEOPLE, SYNTHETIC_PERIODS, SYNTHETIC_RECEIVED } from './synthetic';
+import { feedReceipts, periodChanges, periodProblems, publishedPeriods, replacedVersions, scopedPeriod, summarize, type PublishedPeriod } from './healthcare-feed';
 
 describe('gateway navigation equals today\'s page guard for every existing kind of account', () => {
   const s = initialState();
@@ -66,6 +66,19 @@ describe('Healthcare published-period interface (provisional, synthetic)', () =>
     expect(scoped.every((c) => c.goal === '3')).toBe(true); expect(scoped).toEqual(all.filter((c) => c.goal === '3'));
     const gone = JSON.parse(JSON.stringify(q3)) as PublishedPeriod; const removed = gone.goals[0].actions[0].steps.pop()!;
     expect(periodChanges(q3, gone)).toEqual([{ step: removed.code, title: removed.title, goal: gone.goals[0].code, kind: 'removed step', from: removed.status }]);
+  });
+  it('the publication log says what was shown, replaced or refused, and the dashboard shows only the newest valid version', () => {
+    const shown = publishedPeriods(SYNTHETIC_RECEIVED);
+    expect(shown.map((p) => `${p.period.code}v${p.period.version}`)).toEqual(['2026-Q1v1', '2026-Q2v2', '2026-Q3v1']);
+    expect(shown).toEqual(SYNTHETIC_PERIODS);
+    const log = feedReceipts(SYNTHETIC_RECEIVED);
+    expect(log.map((r) => `${r.code}v${r.version}:${r.state}`)).toEqual(['2026-Q1v1:shown', '2026-Q2v1:replaced', '2026-Q2v2:shown', '2026-Q3v1:shown', '2026-Q3v2:refused', '2026-Q4v1:refused']);
+    expect(log.find((r) => r.code === '2026-Q4')!.reasons).toEqual(['period is not published']);
+    expect(log.find((r) => r.code === '2026-Q3' && r.version === 2)!.reasons.length).toBe(2);
+    expect(feedReceipts([null, 'x', {}]).every((r) => r.state === 'refused' && r.code === 'unknown')).toBe(true);
+    expect(replacedVersions(SYNTHETIC_RECEIVED, shown[1]).map((p) => p.version)).toEqual([1]);
+    expect(replacedVersions(SYNTHETIC_RECEIVED, shown[2])).toEqual([]);   // the broken version 2 never replaces the valid version 1
+    expect(JSON.stringify(log)).not.toContain('Clinical excellence');   // receipts describe payloads, they never carry their content
   });
   it('summaries are plain counts of what was published', () => {
     const m = summarize(SYNTHETIC_PERIODS[2]);

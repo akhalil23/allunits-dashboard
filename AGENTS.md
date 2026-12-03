@@ -38,3 +38,5 @@
 - Phase 2 is applied after the credential safeguards (script 04): the decision calls `credential_ok`. Why: a pending password change or revoked session must refuse every capability.
 - Regression for access changes is `supabase/tests/integrated/run.sh` with an evidence folder under `/mnt/documents/`; its rules are in `supabase/tests/AGENTS.md`. Why: the Phase 1 harness depended on temporary inputs that were lost.
 - Cut-over order is script 12, then the cut-over functions; the Access Management Center is used only after both. Why: old functions read `user_roles`, which grants never write back.
+- Phase 2 app candidate rules (generated copies, page access by capability, rollback limit): `security/phase2/AGENTS.md`. Why: folder-specific.
+- Full regression is `supabase/tests/run-all.sh <evidence folder under /mnt/documents>`. Why: it restarts every service and proves running versions match the source.

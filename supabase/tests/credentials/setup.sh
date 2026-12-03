@@ -4,6 +4,7 @@
 #   before = the project as deployed (Step A)         after = credential safeguards laid over it
 # Never connects to production; the backends block every outbound request except stubs.
 set -e
+. "$(cd "$(dirname "$0")" && pwd)/../lib/ports.sh"; reserve_test_ports
 T=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$T/../../.." && pwd); A=$ROOT/supabase/tests/authorization
 STEPA=$ROOT/security/phase1/candidate/database/01_restrict_role_helpers.sql; CRED=$ROOT/security/phase1/candidate-credentials
 W=/tmp/cred; D=/tmp/credpg; mkdir -p $W $D; chown -R 1000:1000 $D
@@ -69,4 +70,5 @@ gw mix_new_functions_old_database $O/supabase/functions 55541 55561 55554
 for port in 55541 55542; do for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/)" = 200 ] && break; sleep 0.5; done; done
 for port in 55561 55562; do for i in $(seq 1 120); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/health)" = 200 ] && break; sleep 0.5; done; done
 for port in 55551 55552 55553 55554; do for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/health)" = 200 ] && break; sleep 0.5; done; done
+require_up "data API before" http://127.0.0.1:55541/ "data API after" http://127.0.0.1:55542/ "sign-in 1" http://127.0.0.1:55561/health "sign-in 2" http://127.0.0.1:55562/health "backend 1" http://127.0.0.1:55551/health "backend 2" http://127.0.0.1:55552/health "backend 3" http://127.0.0.1:55553/health "backend 4" http://127.0.0.1:55554/health
 echo "isolated credential environment ready"

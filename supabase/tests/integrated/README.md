@@ -18,3 +18,18 @@ local backends that block every outbound request.
 After changing a backend function that has a cut-over copy, run `python3 security/phase2/cutover/derive.py`
 (setup refuses to start otherwise). `supabase/tests/authorization/setup.sh` is the Phase 1 original and
 needs a production backup; this suite replaces it for regression.
+
+## Final integrated candidate (3 Dec 2026)
+
+- `storage.sh` (sourced by `setup.sh`) builds the platform's open-source storage server at a pinned release and runs it
+  on two more stacks, `st_current` and `st_candidate`, each with its own database copy, sign-in service, data API and
+  backend. The project's report-file rules are put back unchanged on the service's own tables.
+- `final_test.ts`: running versions equal the source on disk (F01), report files through the real storage service
+  (F02-F06: private bucket, per-identity downloads equal to today, writes, signed links, expiry, revocation), concurrent
+  administration (F07), session continuity (F08), rollback before and after several grants per account (F09, F10), timings (F11).
+- `app.sh` assembles the release-candidate app in `/tmp/integrated/app` (project + credential safeguards + Phase 2
+  candidate + generated copies, minus `security/phase2/candidate/REMOVED.txt`) and runs its tests, a production build
+  scanned for preview code, or serves it against `st_candidate` (`vite.candidate.config.ts`).
+- `candidate_browser_check.py` drives that app: the app's own sign-in page, every existing dashboard address, the
+  gateway, the Access Management Center and several grants per person.
+- `../run-all.sh <folder>` runs this suite and every other one from a clean start.

@@ -103,3 +103,26 @@ export function periodChanges(previous: PublishedPeriod, current: PublishedPerio
   for (const [code, { goal, s }] of a) if (!b.has(code)) out.push({ step: code, title: s.title, goal, kind: 'removed step', from: s.status });
   return out;
 }
+
+// What happened to everything that was received for publication: shown, replaced by a later version of the
+// same period, or refused (with the reasons). It lets the Healthcare administrator see why a period is not
+// on the dashboard. It describes payloads only; it never shows the content of a refused or replaced one.
+export interface Receipt { code: string; label: string; version: number | null; publishedAt: string | null; state: 'shown' | 'replaced' | 'refused'; reasons: string[] }
+export function feedReceipts(all: unknown[]): Receipt[] {
+  const shown = new Set(publishedPeriods(all));
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  return all.map((x) => {
+    const period = ((x ?? {}) as { period?: Record<string, unknown> }).period ?? {};
+    const reasons = periodProblems(x);
+    return {
+      code: text(period.code) || 'unknown', label: text(period.label) || text(period.code) || 'Unreadable payload',
+      version: Number.isInteger(period.version) ? (period.version as number) : null, publishedAt: text(period.publishedAt) || null,
+      state: reasons.length ? 'refused' as const : shown.has(x as PublishedPeriod) ? 'shown' as const : 'replaced' as const, reasons,
+    };
+  }).sort((a, b) => a.code.localeCompare(b.code) || (a.version ?? 0) - (b.version ?? 0));
+}
+/** The valid earlier versions a shown period replaced (newest first). */
+export function replacedVersions(all: unknown[], shown: PublishedPeriod): PublishedPeriod['period'][] {
+  return all.filter((x) => periodProblems(x).length === 0).map((x) => (x as PublishedPeriod).period)
+    .filter((p) => p.code === shown.period.code && p.version < shown.period.version).sort((a, b) => b.version - a.version);
+}

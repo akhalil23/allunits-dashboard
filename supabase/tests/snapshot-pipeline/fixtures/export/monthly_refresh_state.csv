@@ -1,0 +1,2 @@
+id,current_status,active_month,active_publication_id,last_success_at,last_attempt_at,attempts_this_month,next_retry_at,last_error,updated_at,lease_token,lease_epoch,lease_ttl_seconds,lease_expires_at,lease_heartbeat_at,lease_attempt_id,lease_publication_id,lease_month
+singleton,pending_retry,2026-10,80a475f1-0fe8-422d-95ef-2f557bc450eb,2026-11-01 02:00:35.968+00,2026-12-02 13:19:29.207898+00,3,2026-12-02 13:50:00.617725+00,Synthetic fixture,2026-12-02 13:20:00.617725+00,,2,,,,,,

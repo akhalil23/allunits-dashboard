@@ -56,3 +56,5 @@ GW_STORAGE=http://127.0.0.1:55677 gw st_candidate $W/fn/full/supabase/functions 
 } >/dev/null 2>&1 </dev/null
 for port in 55646 55647; do for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/)" = 200 ] && break; sleep 0.5; done; done
 for port in 55666 55667 55656 55657; do for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/health)" = 200 ] && break; sleep 0.5; done; done
+require_up "storage current" http://127.0.0.1:55676/status "storage candidate" http://127.0.0.1:55677/status "data API st_current" http://127.0.0.1:55646/ "data API st_candidate" http://127.0.0.1:55647/ \
+  "sign-in st_current" http://127.0.0.1:55666/health "sign-in st_candidate" http://127.0.0.1:55667/health "backend st_current" http://127.0.0.1:55656/health "backend st_candidate" http://127.0.0.1:55657/health

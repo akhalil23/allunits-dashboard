@@ -8,10 +8,11 @@
 #   candidate = shadow + script 12 + cut-over functions                    capabilities decide
 # Never connects to production; the backends block every outbound request except stubs.
 set -e
+. "$(cd "$(dirname "$0")" && pwd)/../lib/ports.sh"; reserve_test_ports
 T=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$T/../../.." && pwd); A=$ROOT/supabase/tests/authorization; CT=$ROOT/supabase/tests/credentials
 STEPA=$ROOT/security/phase1/candidate/database/01_restrict_role_helpers.sql
 CRED=$ROOT/security/phase1/candidate-credentials; P2=$ROOT/security/phase2/candidate; CUT=$ROOT/security/phase2/cutover
-W=/tmp/integrated; D=/tmp/credpg; mkdir -p $W $D $W/evidence; chown -R 1000:1000 $D
+W=/tmp/integrated; D=/tmp/credpg; mkdir -p $W $D $W/evidence; chown -R 1000:1000 $D; date -u +%Y-%m-%dT%H:%M:%S.000Z > $W/setup_started
 AS="setpriv --reuid=1000 --regid=1000 --clear-groups env HOME=/home/lovable"
 CLEAN="env -u PGHOST -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGPORT -u PGSSLMODE"
 # A cut-over copy must still match the file it was derived from.
@@ -34,7 +35,7 @@ authenv() { # db port
     GOTRUE_SITE_URL=http://127.0.0.1 API_EXTERNAL_URL=http://127.0.0.1:$2 GOTRUE_API_HOST=127.0.0.1 PORT=$2 GOTRUE_DISABLE_SIGNUP=true
     GOTRUE_EXTERNAL_EMAIL_ENABLED=true GOTRUE_MAILER_AUTOCONFIRM=true GOTRUE_RATE_LIMIT_HEADER=X-Forwarded-For GOTRUE_RATE_LIMIT_TOKEN_REFRESH=100000 GOTRUE_LOG_LEVEL=warn"
 }
-for d in int_st_candidate int_st_current int_rollback int_candidate int_shadow int_cred int_current int_legacy int_base; do P -d postgres -c "DROP DATABASE IF EXISTS $d WITH (FORCE)" 2>/dev/null; done
+for d in int_rb_multi int_rb_single int_st_candidate int_st_current int_rollback int_candidate int_shadow int_cred int_current int_legacy int_base; do P -d postgres -c "DROP DATABASE IF EXISTS $d WITH (FORCE)" 2>/dev/null; done
 # Base: production structure (as exported before Step A), synthetic accounts, the sign-in service's own tables.
 P -d postgres -c "CREATE DATABASE int_base"
 P -d int_base -f $CT/base_auth.sql
@@ -54,6 +55,8 @@ P -d int_candidate -1 -f $P2/database/12_enforce_capabilities.sql
 P -d postgres -c "CREATE DATABASE int_rollback TEMPLATE int_candidate"
 # Copies for the real file-storage service (storage.sh).
 P -d postgres -c "CREATE DATABASE int_st_current TEMPLATE int_current" -c "CREATE DATABASE int_st_candidate TEMPLATE int_candidate"
+# Copies for the rollback tests before and after several grants per account are switched on.
+P -d postgres -c "CREATE DATABASE int_rb_single TEMPLATE int_candidate" -c "CREATE DATABASE int_rb_multi TEMPLATE int_candidate"
 # Function sets. Real project files are never touched; overlays are temporary copies.
 rm -rf $W/fn; mkdir -p $W/fn/legacy $W/fn/cred/supabase $W/fn/full/supabase
 (cd $ROOT && git archive 622729d supabase/functions) | tar xf - -C $W/fn/legacy
@@ -93,5 +96,6 @@ gw mix_old_functions_new_rules $W/fn/cred/supabase/functions 55643 55663 55655
 for port in 55641 55642 55643 55644; do for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/)" = 200 ] && break; sleep 0.5; done; done
 for port in 55661 55662 55663 55664; do for i in $(seq 1 120); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/health)" = 200 ] && break; sleep 0.5; done; done
 for port in 55651 55652 55653 55654 55655; do for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/health)" = 200 ] && break; sleep 0.5; done; done
+require_up "data API legacy" http://127.0.0.1:55641/ "data API current" http://127.0.0.1:55642/ "data API candidate" http://127.0.0.1:55643/ "data API shadow" http://127.0.0.1:55644/ "sign-in legacy" http://127.0.0.1:55661/health "sign-in current" http://127.0.0.1:55662/health "sign-in candidate" http://127.0.0.1:55663/health "sign-in shadow" http://127.0.0.1:55664/health "backend legacy" http://127.0.0.1:55651/health "backend current" http://127.0.0.1:55652/health "backend candidate" http://127.0.0.1:55653/health "backend mixed 1" http://127.0.0.1:55654/health "backend mixed 2" http://127.0.0.1:55655/health
 . $T/storage.sh
 echo "isolated integrated environment ready"

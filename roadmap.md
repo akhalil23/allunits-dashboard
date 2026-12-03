@@ -36,10 +36,10 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Deliverables in Files: sp-hub-2.0/accelerated (documents 1–7, evidence)
 - [x] B: cut-over script 12 (database and report-file rules by capability, bridge for the existing account screen, exact rollback) and cut-over copies of 9 backend functions, behind the reconstructed 294-case matrix
 - [ ] B: pillar and Healthcare-goal enforcement on reader, reports, saved sessions; server-built advisor context; 5-minute report links; administrator-reset confirmation
-- [ ] B: move the existing dashboard pages' own page guard and menus from the single role to server entitlements (last consumer before several grants can be switched on)
+- [x] B: the existing dashboard pages' page guard, menus, headers and data hook read server entitlements (candidate app; `security/phase2/candidate/src`, generated copies in `security/phase2/cutover/src`)
 - [x] B+C: gateway and Access Management Center work against real isolated sign-in and `access-admin` (harness only)
 - [ ] E: identity link table for SSO (design only until approved)
-- [ ] Waiting on the owner: seven role-bundle decisions (document 2 §5); safeguards authorization, date and sign-in settings; second administrators; SP Office lists; Healthcare decisions H1–H9
+- [ ] Waiting on the owner: safeguards authorization, date and sign-in settings; second administrators; SP Office lists; Healthcare decisions H1–H9 (the seven role-bundle decisions were approved on 3 Dec)
 
 
 ## SP Hub 2.0 — Integrated candidate 2 (instructions of 2 Dec 18:51 UTC)
@@ -47,4 +47,15 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Published builds contain no staging code (`scripts/verify-production-bundle.sh`)
 - [x] Healthcare V3 design: goal filter and plain period-to-period changes (synthetic)
 - [x] Deliverables in Files: sp-hub-2.0/integrated-candidate
-- [ ] Waiting on the owner: seven role-bundle decisions; the two sign-in password settings and safeguards authorization; second administrators; SP Office lists; Healthcare H1–H9; 1 January sync checkpoint
+- [ ] Waiting on the owner: the two sign-in password settings and safeguards authorization; second administrators; SP Office lists; Healthcare H1–H9; 1 January sync checkpoint
+
+## SP Hub 2.0 — Integrated staging release candidate (instructions of 3 Dec 15:08 UTC)
+- [x] Seven role decisions implemented; page permissions for the Executive Dashboard and Pillar Command View added to the catalogue (29 permissions)
+- [x] Release-candidate app assembled and tested in isolation: capability page guard, clear refusal states, `/hub` gateway, Access Management Center, several grants per person (68 app tests, 14 browser checks with real isolated sign-in)
+- [x] Report files tested through a real storage service (signed links, expiry, revocation); concurrency, session continuity, running-version proof
+- [x] Rollback guarded: allowed before several grants, refused afterwards until accounts are reconciled
+- [x] Snapshot suite on a permanent synthetic fixture; original backup kept for integrity comparison only
+- [x] `supabase/tests/run-all.sh` runs every suite from a clean start; deliverables in Files: sp-hub-2.0/release-candidate
+- [ ] Shorten report links from 1 hour to 5 minutes at cut-over (a link issued before a revocation works until it expires — same as today)
+- [ ] Pillar and Healthcare-goal enforcement on every resource before those grants can be offered
+- [ ] Waiting on the owner: production gates R1 onward (report section 7), each needing separate authorization; 1 January sync checkpoint

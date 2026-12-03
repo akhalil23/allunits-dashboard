@@ -5,6 +5,7 @@
 #   access_rb     = access_after, used to test the rollback script
 # Never connects to production. Run ../credentials/setup.sh first when its environment is not up.
 set -e
+. "$(cd "$(dirname "$0")" && pwd)/../lib/ports.sh"; reserve_test_ports
 T=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$T/../../.." && pwd); C=$ROOT/security/phase2/candidate/database
 CRED=$ROOT/security/phase1/candidate-credentials/database/04_credential_safeguards.sql
 CLEAN="env -u PGHOST -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGPORT -u PGSSLMODE"
@@ -49,4 +50,5 @@ echo $! >> $W/pids)
 } >/dev/null 2>&1 </dev/null
 for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:55545/)" = 200 ] && break; sleep 0.5; done
 for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:55555/health)" = 200 ] && break; sleep 0.5; done
+require_up "data API access" http://127.0.0.1:55545/ "backend access" http://127.0.0.1:55555/health
 echo "isolated access databases ready"
