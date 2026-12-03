@@ -1,35 +1,33 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, BarChart3, FileText, GraduationCap, HeartPulse, KeyRound, Lock } from 'lucide-react';
+import { ArrowUpRight, BarChart3, FileText, GraduationCap, HeartPulse, Info, KeyRound, Lock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ROLE, WORKSPACE_LABEL, type Workspace } from '../catalogue';
 import { accountOk, openGrants } from '../engine';
 import { destinationsFor, type Destination } from '../destinations';
-import { useStaging } from '../store';
+import { useHub } from '../context';
 
 const scopeLabel = (t: string, id: string | null) => (t === 'all' ? 'Whole workspace' : t === 'unit' ? `Unit ${id}` : t === 'pillar' ? `Pillar ${id}` : `Goal ${id}`);
 
-function Tile({ d, me }: { d: Destination; me: string }) {
-  const { mode } = useStaging();
-  const inStaging = !!d.to && d.to.startsWith('/staging');
+function Tile({ d }: { d: Destination }) {
+  const { base, query, hubLinks } = useHub();
+  const target = d.inside ? `${base}/${d.inside}${query ? `${d.inside.includes('?') ? '&' : '?'}${query.slice(1)}` : ''}` : d.to && hubLinks ? d.to : null;
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium text-sm leading-snug">{d.title}</p>
-        {d.to ? <ArrowUpRight className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-foreground transition-colors" /> : <Lock className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />}
+        {target ? <ArrowUpRight className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-foreground transition-colors" /> : d.note ? <Info className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" aria-label="Information" /> : <Lock className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" aria-label="Not available here" />}
       </div>
       <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{d.description}</p>
       {d.note && <p className="text-[11px] text-amber-200/80 mt-2">{d.note}</p>}
-      {d.to && !d.to.startsWith('/staging') && <p className="text-[11px] text-muted-foreground/80 mt-2 font-mono">{d.to}</p>}
     </>
   );
-  const cls = 'group block rounded-lg border border-border bg-background/40 p-3.5 text-left transition-colors';
-  // Against the isolated backend only staging screens open: the existing Hub pages belong to the live system.
-  if (!d.to || (mode === 'isolated' && !inStaging)) return <div className={cls}>{body}</div>;
-  return <Link to={inStaging ? (mode === 'isolated' ? d.to : `${d.to}&as=${me}`) : d.to} className={`${cls} hover:border-primary/60 hover:bg-primary/5`}>{body}</Link>;
+  const cls = 'group block h-full rounded-lg border border-border bg-background/40 p-3.5 text-left transition-colors';
+  if (!target) return <div className={cls}>{body}</div>;
+  return <Link to={target} className={`${cls} hover:border-primary/60 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}>{body}</Link>;
 }
 
-function Column({ icon: Icon, title, hint, items, me }: { icon: typeof BarChart3; title: string; hint: string; items: Destination[]; me: string }) {
-  const { mode } = useStaging();
+function Column({ icon: Icon, title, hint, items }: { icon: typeof BarChart3; title: string; hint: string; items: Destination[] }) {
+  const { hubLinks } = useHub();
   if (!items.length) return null;
   // Many unit pages are shown as a compact directory instead of one tile each.
   const unitPages = items.filter((d) => d.id.startsWith('u-unit-'));
@@ -39,12 +37,14 @@ function Column({ icon: Icon, title, hint, items, me }: { icon: typeof BarChart3
     <section aria-label={title}>
       <div className="flex items-center gap-2 mb-1"><Icon className="w-4 h-4 text-primary" /><h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground/90">{title}</h3></div>
       <p className="text-xs text-muted-foreground mb-3">{hint}</p>
-      <div className="grid gap-2.5 sm:grid-cols-2">{tiles.map((d) => <Tile key={d.id} d={d} me={me} />)}</div>
+      <div className="grid gap-2.5 sm:grid-cols-2">{tiles.map((d) => <Tile key={d.id} d={d} />)}</div>
       {directory && (
         <div className="mt-2.5 rounded-lg border border-border bg-background/40 p-3.5" aria-label="Unit dashboards">
           <p className="font-medium text-sm">Unit Dashboards <span className="text-muted-foreground font-normal">· {unitPages.length} units, each with its Evolution Lab</span></p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {unitPages.map((d) => <Link key={d.id} to={mode === 'isolated' ? '#' : d.to!} aria-disabled={mode === 'isolated'} className="px-2 py-1 rounded-md border border-border text-xs hover:border-primary/60 hover:bg-primary/5 transition-colors">{d.id.replace('u-unit-', '').replace(/_/g, ' ')}</Link>)}
+            {unitPages.map((d) => hubLinks
+              ? <Link key={d.id} to={d.to!} className="px-2 py-1 rounded-md border border-border text-xs hover:border-primary/60 hover:bg-primary/5 transition-colors">{d.id.replace('u-unit-', '').replace(/_/g, ' ')}</Link>
+              : <span key={d.id} className="px-2 py-1 rounded-md border border-border text-xs text-muted-foreground">{d.id.replace('u-unit-', '').replace(/_/g, ' ')}</span>)}
           </div>
         </div>
       )}
@@ -52,11 +52,11 @@ function Column({ icon: Icon, title, hint, items, me }: { icon: typeof BarChart3
   );
 }
 
-function WorkspaceCard({ ws, icon: Icon, tagline, items, me, accent }: { ws: Workspace; icon: typeof GraduationCap; tagline: string; items: Destination[]; me: string; accent: string }) {
-  const { state } = useStaging();
+function WorkspaceCard({ ws, icon: Icon, tagline, items, accent, edge }: { ws: Workspace; icon: typeof GraduationCap; tagline: string; items: Destination[]; accent: string; edge: string }) {
+  const { state, me } = useHub();
   const grants = openGrants(state, me).filter((g) => ROLE[g.role].workspace === ws);
   return (
-    <article className="rounded-2xl border border-border bg-card overflow-hidden" aria-label={`${WORKSPACE_LABEL[ws]} workspace`}>
+    <article className="rounded-2xl border border-border bg-card overflow-hidden border-t-4" style={{ borderTopColor: edge }} aria-label={`${WORKSPACE_LABEL[ws]} workspace`}>
       <div className="px-5 py-4 border-b border-border flex flex-wrap items-center gap-3" style={{ background: `linear-gradient(100deg, ${accent}, transparent 70%)` }}>
         <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center"><Icon className="w-5 h-5 text-white" /></div>
         <div className="min-w-0 flex-1 basis-40">
@@ -68,15 +68,15 @@ function WorkspaceCard({ ws, icon: Icon, tagline, items, me, accent }: { ws: Wor
         </div>
       </div>
       <div className="p-5 grid gap-7 lg:grid-cols-2">
-        <Column icon={BarChart3} title="Strategic intelligence" hint="Dashboards and analysis built from published periods" items={items.filter((d) => d.section === 'intelligence')} me={me} />
-        <Column icon={FileText} title="Reporting" hint="Where progress is reported and official reports are issued" items={items.filter((d) => d.section === 'reporting')} me={me} />
+        <Column icon={BarChart3} title="Strategic intelligence" hint="Dashboards and analysis built from published periods" items={items.filter((d) => d.section === 'intelligence')} />
+        <Column icon={FileText} title="Reporting" hint="Where progress is reported and official reports are issued" items={items.filter((d) => d.section === 'reporting')} />
       </div>
     </article>
   );
 }
 
 export default function Gateway() {
-  const { state, me, people, mode } = useStaging();
+  const { state, me, people, gatewayNote } = useHub();
   const all = destinationsFor(state, me);
   const person = people.find((p) => p.id === me) ?? { id: me, name: 'Signed-in account', title: '' };
   const admin = all.filter((d) => d.section === 'administration');
@@ -87,16 +87,16 @@ export default function Gateway() {
       <div>
         <p className="text-xs uppercase tracking-[0.2em] text-primary font-semibold">Welcome</p>
         <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-1">{person.name}</h1>
-        <p className="text-sm text-muted-foreground mt-1">{person.title}</p>
-        {mode === 'isolated' && <p className="text-xs text-muted-foreground mt-2">What is offered below comes from the grants the isolated server holds for this account. The server checks every request again.</p>}
+        {person.title && person.title !== person.name && <p className="text-sm text-muted-foreground mt-1">{person.title}</p>}
+        {gatewayNote && <p className="text-xs text-muted-foreground mt-2">{gatewayNote}</p>}
       </div>
-      {uni.length > 0 && <WorkspaceCard ws="university" icon={GraduationCap} tagline="University Strategic Plan · published monthly" items={uni} me={me} accent="hsl(161 100% 20% / 0.55)" />}
-      {hc.length > 0 && <WorkspaceCard ws="healthcare" icon={HeartPulse} tagline="Healthcare Strategic Plan · published by period" items={hc} me={me} accent="hsl(190 70% 28% / 0.55)" />}
+      {uni.length > 0 && <WorkspaceCard ws="university" icon={GraduationCap} tagline="University Strategic Plan · published monthly" items={uni} accent="hsl(161 100% 20% / 0.55)" edge="hsl(161 100% 30%)" />}
+      {hc.length > 0 && <WorkspaceCard ws="healthcare" icon={HeartPulse} tagline="Healthcare Strategic Plan · published by period" items={hc} accent="hsl(190 70% 28% / 0.55)" edge="hsl(190 75% 45%)" />}
       {admin.length > 0 && (
         <article className="rounded-2xl border border-border bg-card p-5" aria-label="Administration">
           <div className="flex items-center gap-2 mb-1"><KeyRound className="w-4 h-4 text-primary" /><h2 className="text-xs font-semibold uppercase tracking-[0.14em]">Administration</h2></div>
           <p className="text-xs text-muted-foreground mb-3">Each workspace is administered separately. Administering the platform gives no access to data.</p>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">{admin.map((d) => <Tile key={d.id} d={d} me={me} />)}</div>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">{admin.map((d) => <Tile key={d.id} d={d} />)}</div>
         </article>
       )}
       {all.length === 0 && (

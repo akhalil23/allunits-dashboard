@@ -49,6 +49,21 @@ if (Deno.env.get("GW_MODE") === "live") Deno.env.set("SNAPSHOT_MODE", "live"); e
 
 // ── Outbound isolation ─────────────────────────────────────────────────────
 const outbound: Record<string, number> = {};
+// Fingerprint of the function sources read at start-up, so a test can prove the running process is the tested source.
+async function sourceFingerprint(dir: string): Promise<string> {
+  const files: string[] = [];
+  async function walk(d: string) { for await (const e of Deno.readDir(d)) { const p = `${d}/${e.name}`; if (e.isDirectory) await walk(p); else if (/\.(ts|json)$/.test(e.name)) files.push(p); } }
+  await walk(dir); files.sort();
+  const parts: string[] = [];
+  for (const f of files) {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", await Deno.readFile(f)));
+    parts.push(`${f.slice(dir.length)}:${Array.from(h).map((b) => b.toString(16).padStart(2, "0")).join("")}`);
+  }
+  const all = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parts.join("\n"))));
+  return Array.from(all).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const STARTED_AT = new Date().toISOString();
+const SOURCE = await sourceFingerprint(Deno.env.get("GW_FUNCTIONS")!);
 const blocked: string[] = [];
 const j = (b: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json", ...extra } });
@@ -146,7 +161,7 @@ async function auth(req: Request, url: URL): Promise<Response> {
 realServe({ port: PORT, hostname: "127.0.0.1", onListen() {} }, async (req) => {
   const url = new URL(req.url);
   try {
-    if (url.pathname === "/health") return j({ name: NAME, functions: Object.keys(handlers).sort(), loadErrors, outbound, blocked });
+    if (url.pathname === "/health") return j({ name: NAME, functions: Object.keys(handlers).sort(), loadErrors, outbound, blocked, source: SOURCE, startedAt: STARTED_AT, pid: Deno.pid });
     if (url.pathname === "/test/keys") return j({ anon: ANON, service: SERVICE });
     if (url.pathname === "/test/mint") { // short-lived or custom tokens for expiry tests
       const u = await rpc("zz_test_user", { p_user: url.searchParams.get("user") });
@@ -165,6 +180,19 @@ realServe({ port: PORT, hostname: "127.0.0.1", onListen() {} }, async (req) => {
       if (!real) return await auth(req, url);
       const headers = new Headers(req.headers); headers.delete("host");
       const r = await realFetch(real + url.pathname.replace("/auth/v1", "") + url.search, {
+        method: req.method, headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : await req.arrayBuffer(),
+      });
+      const out = new Headers(r.headers);
+      for (const [k, v] of Object.entries(cors)) out.set(k, v);
+      return new Response(r.body, { status: r.status, headers: out });
+    }
+    if (url.pathname.startsWith("/storage/v1")) {
+      // Report files: forwarded to a real storage service when one is attached (integrated suite only).
+      const storage = Deno.env.get("GW_STORAGE");
+      if (!storage) return j({ message: "no storage service in this stack" }, 404, cors);
+      const headers = new Headers(req.headers); headers.delete("host");
+      if (!headers.get("Authorization") && headers.get("apikey")) headers.set("Authorization", `Bearer ${headers.get("apikey")}`);
+      const r = await realFetch(storage + url.pathname.replace("/storage/v1", "") + url.search, {
         method: req.method, headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : await req.arrayBuffer(),
       });
       const out = new Headers(r.headers);

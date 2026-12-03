@@ -3,20 +3,21 @@
 import { ROLE } from './catalogue';
 import { can, has, openGrants, scopes, type AccessState } from './engine';
 
-export type Section = 'intelligence' | 'reporting' | 'administration';
-export interface Destination { id: string; workspace: 'university' | 'healthcare' | 'platform'; section: Section; title: string; description: string; to: string | null; note?: string }
 
-const holds = (s: AccessState, user: string, roles: string[]) => openGrants(s, user).some((g) => roles.includes(g.role));
+export type Section = 'intelligence' | 'reporting' | 'administration';
+/** `to` is an existing dashboard address; `inside` is a screen of the gateway itself (relative to where it is mounted). */
+export interface Destination { id: string; workspace: 'university' | 'healthcare' | 'platform'; section: Section; title: string; description: string; to: string | null; inside?: string; note?: string }
+
 
 export function destinationsFor(s: AccessState, user: string): Destination[] {
   const out: Destination[] = [];
   const add = (d: Destination) => out.push(d);
   // University — strategic intelligence
-  if (can(s, user, 'university.tracker.read')) add({ id: 'u-exec', workspace: 'university', section: 'intelligence', title: 'Executive Dashboard', description: 'University-wide progress, risk, budget and the strategic tracker', to: '/university' });
-  // Parity with today: the pillar command view and the unit directory are shown to the roles that open them today.
-  if (can(s, user, 'university.budget.read') && holds(s, user, ['university_admin', 'university_pillar_viewer'])) add({ id: 'u-pillars', workspace: 'university', section: 'intelligence', title: 'Pillar Command View', description: 'Action explorer and budget intelligence by pillar', to: '/pillars' });
-  const unitScopes = scopes(s, user, 'university.unit_data.read');
-  const units = unitScopes.some((x) => x.scopeType === 'all') ? (holds(s, user, ['university_admin']) ? s.units : []) : unitScopes.filter((x) => x.scopeType === 'unit').map((x) => x.scopeId!);
+  if (can(s, user, 'university.executive_view.read')) add({ id: 'u-exec', workspace: 'university', section: 'intelligence', title: 'Executive Dashboard', description: 'University-wide progress, risk, budget and the strategic tracker', to: '/university' });
+  if (can(s, user, 'university.pillar_view.read')) add({ id: 'u-pillars', workspace: 'university', section: 'intelligence', title: 'Pillar Command View', description: 'Action explorer and budget intelligence by pillar', to: '/pillars' });
+  // A unit page opens for whoever may open that unit's dashboard: every unit, or the units named in the grants.
+  const unitScopes = scopes(s, user, 'university.unit_view.read');
+  const units = unitScopes.some((x) => x.scopeType === 'all') ? s.units : [...new Set(unitScopes.filter((x) => x.scopeType === 'unit').map((x) => x.scopeId!))].sort();
   for (const u of units) {
     add({ id: `u-unit-${u}`, workspace: 'university', section: 'intelligence', title: `${u} Unit Dashboard`, description: 'Unit progress, completion and risk signals', to: `/units/${u}` });
     add({ id: `u-lab-${u}`, workspace: 'university', section: 'intelligence', title: `${u} Evolution Lab`, description: 'Period-to-period comparison and divergence', to: `/units/${u}/evolution-lab` });
@@ -31,9 +32,9 @@ export function destinationsFor(s: AccessState, user: string): Destination[] {
   // Administration (independent per workspace)
   if (can(s, user, 'platform.accounts.manage')) add({ id: 'p-admin', workspace: 'platform', section: 'administration', title: 'Admin Panel', description: 'Accounts, credentials, synchronization and contact requests', to: '/admin' });
   for (const ws of ['platform', 'university', 'healthcare'] as const)
-    if (can(s, user, `${ws}.grants.manage`)) add({ id: `a-${ws}`, workspace: ws, section: 'administration', title: `${ws[0].toUpperCase()}${ws.slice(1)} access`, description: 'Grants, reviews and audit history', to: `/staging/access?workspace=${ws}` });
+    if (can(s, user, `${ws}.grants.manage`)) add({ id: `a-${ws}`, workspace: ws, section: 'administration', title: `${ws[0].toUpperCase()}${ws.slice(1)} access`, description: 'Grants, reviews and audit history', to: null, inside: `access?workspace=${ws}` });
   return out;
 }
 /** Existing Hub addresses the gateway links to (used to prove parity with today's page guard). */
-export const hubAddresses = (s: AccessState, user: string) => destinationsFor(s, user).map((d) => d.to).filter((t): t is string => !!t && !t.startsWith('/staging'));
+export const hubAddresses = (s: AccessState, user: string) => destinationsFor(s, user).map((d) => d.to).filter((t): t is string => !!t);
 export const workspacesOf = (s: AccessState, user: string) => [...new Set(openGrants(s, user).map((g) => ROLE[g.role].workspace))];

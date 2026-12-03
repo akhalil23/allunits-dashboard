@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { decideAccess } from '@/lib/route-access';
 import type { UserRole } from '@/hooks/use-user-role';
 import { destinationsFor, hubAddresses } from './destinations';
-import { grant, scopes } from './engine';
+import { scopes } from './engine';
+import { grant } from './simulation';
 import { initialState, PEOPLE, SYNTHETIC_PERIODS } from './synthetic';
 import { periodChanges, periodProblems, publishedPeriods, scopedPeriod, summarize, type PublishedPeriod } from './healthcare-feed';
 

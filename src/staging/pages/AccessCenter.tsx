@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { CAPABILITIES, GRANTABLE_SCOPES, ROLE, ROLES, WORKSPACE_LABEL, type ScopeType, type Workspace } from '../catalogue';
 import { can, type Grant } from '../engine';
-import { useStaging } from '../store';
+import { useHub } from '../context';
 
 const SCOPE_NAME: Record<ScopeType, string> = { all: 'Whole workspace', unit: 'One unit', pillar: 'One pillar', hc_goal: 'One Healthcare goal' };
 const scopeText = (g: { scopeType: ScopeType; scopeId: string | null }) => (g.scopeType === 'all' ? 'Whole workspace' : `${g.scopeType === 'unit' ? 'Unit' : g.scopeType === 'pillar' ? 'Pillar' : 'Goal'} ${g.scopeId}`);
@@ -37,7 +37,7 @@ function ReasonDialog({ ask, onClose }: { ask: Ask; onClose: () => void }) {
 }
 
 function GrantDialog({ workspace, target, onClose }: { workspace: Workspace; target: string | null; onClose: () => void }) {
-  const { state, ops, nameOf: personName } = useStaging();
+  const { state, ops, nameOf: personName } = useHub();
   const roles = ROLES.filter((r) => r.workspace === workspace);
   const [role, setRole] = useState(roles[0].code);
   const [scopeType, setScopeType] = useState<ScopeType>(roles[0].scopeTypes[0]);
@@ -76,7 +76,7 @@ function GrantDialog({ workspace, target, onClose }: { workspace: Workspace; tar
 }
 
 export default function AccessCenter() {
-  const { state, me, ops, people, nameOf: personName, mode } = useStaging();
+  const { state, me, ops, people, nameOf: personName, rulesNote } = useHub();
   const [params, setParams] = useSearchParams();
   const mine = (['platform', 'university', 'healthcare'] as const).filter((w) => can(state, me, `${w}.grants.manage`));
   const [ask, setAsk] = useState<Ask>(null);
@@ -222,7 +222,7 @@ export default function AccessCenter() {
         </TabsContent>
 
         <TabsContent value="rules" className="mt-4 space-y-3">
-          <p className="text-sm text-muted-foreground">{mode === 'isolated' ? 'Release switches of the isolated test backend. A Platform administrator changes them; every change is recorded in the history.' : 'Release switches. A Platform administrator changes them and every change is recorded; they are adjustable here so the behaviour can be reviewed.'}</p>
+          <p className="text-sm text-muted-foreground">{rulesNote}</p>
           {[{ k: 'multiGrantEnabled' as const, t: 'Several grants per account', d: 'Off in production until every part of the Hub reads grants. On: one person can hold several units, or University and Healthcare roles.' },
             { k: 'twoPersonPlatformAdmin' as const, t: 'Two-person rule for Platform administrator', d: 'A new Platform administrator needs the approval of a second one. Needs at least two Platform administrators.' }].map((x) => (
             <label key={x.k} className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 cursor-pointer">

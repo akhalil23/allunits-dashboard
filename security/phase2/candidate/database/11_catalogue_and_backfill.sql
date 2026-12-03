@@ -24,6 +24,8 @@ INSERT INTO public.access_capabilities (code, workspace, description, all_only) 
  ('university.period.read','university','See the active reporting period',false),
  ('university.unit_data.read','university','Read unit strategic plan data',false),
  ('university.unit_view.read','university','Open the dashboard of one unit',false),
+ ('university.executive_view.read','university','Open the Executive Dashboard',true),
+ ('university.pillar_view.read','university','Open the Pillar Command View',true),
  ('university.unit_reports.read','university','Read per-unit reports',false),
  ('university.budget.read','university','Read budget data',false),
  ('university.summaries.read','university','Read executive summaries',false),
@@ -54,10 +56,10 @@ INSERT INTO public.access_roles (code, workspace, name, legacy_role, scope_types
 INSERT INTO public.access_role_capabilities (role_code, capability_code)
 SELECT r, c FROM (VALUES
  ('platform_admin', ARRAY['platform.accounts.manage','platform.credentials.issue','platform.grants.manage','platform.sync.monitor','platform.sync.start','platform.requests.manage','platform.audit.read']),
- ('university_admin', ARRAY['university.grants.manage','university.audit.read','university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.reports.manage','university.tracker.read','university.tracker.capture','university.sessions.own','university.sessions.read_all','university.advisor.use','university.unit_view.read','university.unit_reports.read']),
- ('university_executive_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.tracker.read','university.tracker.capture','university.sessions.own','university.advisor.use','university.unit_reports.read']),
- ('university_board_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.tracker.read','university.tracker.capture','university.sessions.own','university.advisor.use']),
- ('university_pillar_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.sessions.own','university.unit_reports.read']),
+ ('university_admin', ARRAY['university.grants.manage','university.audit.read','university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.reports.manage','university.tracker.read','university.tracker.capture','university.sessions.own','university.sessions.read_all','university.advisor.use','university.unit_view.read','university.unit_reports.read','university.executive_view.read','university.pillar_view.read']),
+ ('university_executive_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.tracker.read','university.tracker.capture','university.sessions.own','university.advisor.use','university.unit_reports.read','university.executive_view.read']),
+ ('university_board_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.tracker.read','university.tracker.capture','university.sessions.own','university.advisor.use','university.executive_view.read']),
+ ('university_pillar_viewer', ARRAY['university.period.read','university.unit_data.read','university.budget.read','university.summaries.read','university.reports.read','university.sessions.own','university.unit_reports.read','university.pillar_view.read']),
  ('university_unit_viewer', ARRAY['university.period.read','university.unit_data.read','university.reports.read','university.sessions.own','university.unit_view.read','university.unit_reports.read']),
  ('healthcare_admin', ARRAY['healthcare.grants.manage','healthcare.audit.read','healthcare.data.read','healthcare.data.manage','healthcare.advisor.use']),
  ('healthcare_executive_viewer', ARRAY['healthcare.data.read','healthcare.advisor.use']),

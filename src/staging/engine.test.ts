@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import matrix from './__fixtures__/decision_matrix.json';
-import { AccessError, backfill, can, decidePending, emptyState, grant, reviewClose, reviewDecide, reviewOpen, revoke, scopes, setSuspended, type AccessState } from './engine';
+import { can, scopes, type AccessState } from './engine';
+import { AccessError, backfill, decidePending, emptyState, grant, reviewClose, reviewDecide, reviewOpen, revoke, setSuspended } from './simulation';
 import { CAPABILITIES, ROLES } from './catalogue';
 import { isPreviewHost } from '@/lib/preview-host';
 
@@ -22,12 +23,12 @@ describe('staging engine conforms to the database engine', () => {
   it('gives the database answer for every account, capability and scope', () => {
     const s = fresh();
     const rows = matrix as { account: string; capability: string; scope_type: 'all' | 'unit' | 'pillar' | 'hc_goal'; scope_id: string | null; allowed: boolean }[];
-    expect(rows.length).toBe(14 * 27 * 5);
+    expect(rows.length).toBe(14 * 29 * 5);
     const wrong = rows.filter((r) => can(s, r.account, r.capability, r.scope_type, r.scope_id) !== r.allowed);
     expect(wrong).toEqual([]);
   });
   it('lists the same capabilities and roles as the database catalogue', () => {
-    expect(CAPABILITIES.length).toBe(27); expect(ROLES.length).toBe(9);
+    expect(CAPABILITIES.length).toBe(29); expect(ROLES.length).toBe(9);
     expect(new Set((matrix as { capability: string }[]).map((r) => r.capability))).toEqual(new Set(CAPABILITIES.map((c) => c.code)));
   });
 });

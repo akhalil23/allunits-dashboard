@@ -1,0 +1,9 @@
+# Files removed from the app by the Phase 2 release candidate (nothing is removed from the project today).
+# The single-role lookup: every consumer now reads entitlements.
+src/hooks/use-user-role.ts
+src/test/use-user-role.test.ts
+# Superseded by the candidate's own page-guard tests (same file names under src/test).
+security/phase1/candidate-credentials/src/test/credential-gate.test.tsx
+# The staging preview (synthetic people, View as, permission simulation, isolated-test client, Healthcare V3
+# prototype) is not part of the release tree; the gateway screens are released as src/hub.
+src/staging

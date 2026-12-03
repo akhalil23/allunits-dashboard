@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { AccessState } from '../engine';
-import { refusalText, StagingContext, type Ctx, type Ops } from '../store';
-import type { Person } from '../synthetic';
-import { adminAction, loadState, Refused, signIn, signOut, type Session } from './client';
+import { HubContext, refusalText, type Ctx, type Ops, type Person } from '../context';
+import { loadState } from '../load-state';
+import { adminAction, Refused, signIn, signOut, transport, type Session } from './client';
 
 const SETTING_KEY = { multiGrantEnabled: 'multi_grant_enabled', twoPersonPlatformAdmin: 'two_person_platform_admin' } as const;
 
@@ -53,7 +53,7 @@ export default function IsolatedProvider({ children }: { children: ReactNode }) 
   const [data, setData] = useState<{ state: AccessState; people: Person[]; passwordChangeRequired: boolean } | null>(null);
 
   const reload = useCallback(async (s: Session) => {
-    try { setData(await loadState(s)); }
+    try { setData(await loadState(transport(s), s)); }
     catch (e) { setSession(null); setData(null); toast.error(e instanceof Refused && e.status === 401 ? 'The session has ended. Please sign in again.' : 'The isolated backend refused this session.'); }
   }, []);
   useEffect(() => { if (session) void reload(session); }, [session, reload]);
@@ -81,7 +81,9 @@ export default function IsolatedProvider({ children }: { children: ReactNode }) 
       setSetting: (key, on) => run('Switch saved', { action: 'set_setting', key: SETTING_KEY[key], on }),
     };
     return {
-      mode: 'isolated', state: data.state, me: session.userId, people: data.people, nameOf, ops,
+      mode: 'server', state: data.state, me: session.userId, people: data.people, nameOf, ops, base: '/staging', query: '', hubLinks: false,
+      gatewayNote: 'What is offered below comes from the grants the isolated server holds for this account. The server checks every request again.',
+      rulesNote: 'Release switches of the isolated test backend. A Platform administrator changes them; every change is recorded in the history.',
       reset: () => { void reload(session).then(() => toast('Reloaded from the isolated server')); },
       signOut: () => { void signOut(session); setSession(null); setData(null); navigate('/staging', { replace: true }); },
     };
@@ -89,5 +91,5 @@ export default function IsolatedProvider({ children }: { children: ReactNode }) 
 
   if (!session) return <SignIn onSession={setSession} />;
   if (!value) return <div className="dark min-h-screen bg-background text-foreground flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin" aria-label="Loading" /></div>;
-  return <StagingContext.Provider value={value}>{children}</StagingContext.Provider>;
+  return <HubContext.Provider value={value}>{children}</HubContext.Provider>;
 }

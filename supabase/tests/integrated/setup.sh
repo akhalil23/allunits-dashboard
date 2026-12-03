@@ -23,7 +23,7 @@ P() { $CLEAN psql -h 127.0.0.1 -p 55532 -U postgres -v ON_ERROR_STOP=1 -q "$@"; 
 # reliable: the detached service is a child of the recorded one).
 free_ports() { for p in "$@"; do fuser -k -n tcp $p >/dev/null 2>&1 || true; done; for p in "$@"; do for i in $(seq 1 100); do fuser -n tcp $p >/dev/null 2>&1 || break; sleep 0.1; done; done; }
 # Also stops the credential and access stacks: they share the same local database server and its connection limit.
-free_ports 55641 55642 55643 55644 55651 55652 55653 55654 55655 55661 55662 55663 55664 55541 55542 55545 55551 55552 55553 55554 55555 55561 55562 55580; : > $W/pids
+free_ports 55646 55647 55656 55657 55666 55667 55676 55677 55686 55687 55641 55642 55643 55644 55651 55652 55653 55654 55655 55661 55662 55663 55664 55541 55542 55545 55551 55552 55553 55554 55555 55561 55562 55580; : > $W/pids
 [ -f $W/jwt_secret ] || head -c 48 /dev/urandom | base64 | tr -d '\n=+/' > $W/jwt_secret
 [ -f $W/google_key.pem ] || openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $W/google_key.pem 2>/dev/null
 [ -x "$(cat $W/authbin 2>/dev/null)" ] || nix shell nixpkgs#gotrue-supabase -c sh -c 'command -v auth' > $W/authbin
@@ -34,7 +34,7 @@ authenv() { # db port
     GOTRUE_SITE_URL=http://127.0.0.1 API_EXTERNAL_URL=http://127.0.0.1:$2 GOTRUE_API_HOST=127.0.0.1 PORT=$2 GOTRUE_DISABLE_SIGNUP=true
     GOTRUE_EXTERNAL_EMAIL_ENABLED=true GOTRUE_MAILER_AUTOCONFIRM=true GOTRUE_RATE_LIMIT_HEADER=X-Forwarded-For GOTRUE_RATE_LIMIT_TOKEN_REFRESH=100000 GOTRUE_LOG_LEVEL=warn"
 }
-for d in int_rollback int_candidate int_shadow int_cred int_current int_legacy int_base; do P -d postgres -c "DROP DATABASE IF EXISTS $d WITH (FORCE)" 2>/dev/null; done
+for d in int_st_candidate int_st_current int_rollback int_candidate int_shadow int_cred int_current int_legacy int_base; do P -d postgres -c "DROP DATABASE IF EXISTS $d WITH (FORCE)" 2>/dev/null; done
 # Base: production structure (as exported before Step A), synthetic accounts, the sign-in service's own tables.
 P -d postgres -c "CREATE DATABASE int_base"
 P -d int_base -f $CT/base_auth.sql
@@ -52,6 +52,8 @@ P -d int_shadow -Atc "select count(*) from public.access_shadow_report() r join 
 P -d postgres -c "CREATE DATABASE int_candidate TEMPLATE int_shadow"
 P -d int_candidate -1 -f $P2/database/12_enforce_capabilities.sql
 P -d postgres -c "CREATE DATABASE int_rollback TEMPLATE int_candidate"
+# Copies for the real file-storage service (storage.sh).
+P -d postgres -c "CREATE DATABASE int_st_current TEMPLATE int_current" -c "CREATE DATABASE int_st_candidate TEMPLATE int_candidate"
 # Function sets. Real project files are never touched; overlays are temporary copies.
 rm -rf $W/fn; mkdir -p $W/fn/legacy $W/fn/cred/supabase $W/fn/full/supabase
 (cd $ROOT && git archive 622729d supabase/functions) | tar xf - -C $W/fn/legacy
@@ -91,4 +93,5 @@ gw mix_old_functions_new_rules $W/fn/cred/supabase/functions 55643 55663 55655
 for port in 55641 55642 55643 55644; do for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/)" = 200 ] && break; sleep 0.5; done; done
 for port in 55661 55662 55663 55664; do for i in $(seq 1 120); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/health)" = 200 ] && break; sleep 0.5; done; done
 for port in 55651 55652 55653 55654 55655; do for i in $(seq 1 240); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/health)" = 200 ] && break; sleep 0.5; done; done
+. $T/storage.sh
 echo "isolated integrated environment ready"

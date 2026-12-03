@@ -5,15 +5,16 @@ import lauLogo from '@/assets/lau-logo-white.png';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { StagingProvider, useStaging } from './store';
+import { StagingProvider } from './store';
+import { useHub } from './context';
 import { accountOk, can, has } from './engine';
 import Gateway from './pages/Gateway';
 import AccessCenter from './pages/AccessCenter';
 import HealthcareV3 from './pages/HealthcareV3';
 
 function Shell() {
-  const { state, me, setMe, reset, mode, people, nameOf, signOut } = useStaging();
-  const isolated = mode === 'isolated';
+  const { state, me, setMe, reset, mode, people, nameOf, signOut } = useHub();
+  const isolated = mode === 'server';
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const q = isolated ? '' : `?as=${me}`;

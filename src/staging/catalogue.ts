@@ -22,6 +22,8 @@ export const CAPABILITIES: Capability[] = [
   cap('university.period.read', 'See the active reporting period', false),
   cap('university.unit_data.read', 'Read unit strategic plan data', false),
   cap('university.unit_view.read', 'Open the dashboard of one unit', false),
+  cap('university.executive_view.read', 'Open the Executive Dashboard'),
+  cap('university.pillar_view.read', 'Open the Pillar Command View'),
   cap('university.unit_reports.read', 'Read per-unit reports', false),
   cap('university.budget.read', 'Read budget data', false),
   cap('university.summaries.read', 'Read executive summaries', false),
@@ -40,16 +42,16 @@ export const CAPABILITIES: Capability[] = [
 ];
 
 const U_READ = ['university.period.read', 'university.unit_data.read', 'university.budget.read', 'university.summaries.read', 'university.reports.read'];
-const U_EXEC = [...U_READ, 'university.tracker.read', 'university.tracker.capture', 'university.sessions.own', 'university.advisor.use'];
+const U_EXEC = [...U_READ, 'university.tracker.read', 'university.tracker.capture', 'university.sessions.own', 'university.advisor.use', 'university.executive_view.read'];
 
 export const ROLES: Role[] = [
   { code: 'platform_admin', workspace: 'platform', name: 'Platform administrator', short: 'PA', legacyRole: null, scopeTypes: ['all'], isAdministrator: true,
     capabilities: ['platform.accounts.manage', 'platform.credentials.issue', 'platform.grants.manage', 'platform.sync.monitor', 'platform.sync.start', 'platform.requests.manage', 'platform.audit.read'] },
   { code: 'university_admin', workspace: 'university', name: 'University administrator', short: 'UA', legacyRole: null, scopeTypes: ['all'], isAdministrator: true,
-    capabilities: ['university.grants.manage', 'university.audit.read', ...U_EXEC, 'university.reports.manage', 'university.sessions.read_all', 'university.unit_view.read', 'university.unit_reports.read'] },
+    capabilities: ['university.grants.manage', 'university.audit.read', ...U_EXEC, 'university.reports.manage', 'university.sessions.read_all', 'university.unit_view.read', 'university.unit_reports.read', 'university.pillar_view.read'] },
   { code: 'university_executive_viewer', workspace: 'university', name: 'University executive viewer', short: 'UX', legacyRole: 'university_viewer', scopeTypes: ['all'], isAdministrator: false, capabilities: [...U_EXEC, 'university.unit_reports.read'] },
   { code: 'university_board_viewer', workspace: 'university', name: 'University Board viewer', short: 'UB', legacyRole: 'board_member', scopeTypes: ['all'], isAdministrator: false, capabilities: U_EXEC },
-  { code: 'university_pillar_viewer', workspace: 'university', name: 'University pillar viewer', short: 'UP', legacyRole: 'pillar_champion', scopeTypes: ['all', 'pillar'], isAdministrator: false, capabilities: [...U_READ, 'university.sessions.own', 'university.unit_reports.read'] },
+  { code: 'university_pillar_viewer', workspace: 'university', name: 'University pillar viewer', short: 'UP', legacyRole: 'pillar_champion', scopeTypes: ['all', 'pillar'], isAdministrator: false, capabilities: [...U_READ, 'university.sessions.own', 'university.unit_reports.read', 'university.pillar_view.read'] },
   { code: 'university_unit_viewer', workspace: 'university', name: 'University unit viewer', short: 'UU', legacyRole: 'unit_user', scopeTypes: ['unit'], isAdministrator: false,
     capabilities: ['university.period.read', 'university.unit_data.read', 'university.reports.read', 'university.sessions.own', 'university.unit_view.read', 'university.unit_reports.read'] },
   { code: 'healthcare_admin', workspace: 'healthcare', name: 'Healthcare administrator', short: 'HA', legacyRole: 'healthcare_admin', scopeTypes: ['all'], isAdministrator: true,

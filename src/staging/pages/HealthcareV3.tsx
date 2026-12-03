@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Badge } from '@/components/ui/badge';
 import { scopes } from '../engine';
 import { periodChanges, publishedPeriods, scopedPeriod, summarize, type FeedStatus, type PublishedPeriod } from '../healthcare-feed';
-import { useStaging } from '../store';
+import { useHub } from '../context';
 import { SYNTHETIC_PERIODS } from '../synthetic';
 
 const STATUS_COLOR: Record<FeedStatus, string> = { Done: 'hsl(161 100% 32%)', 'In Progress': 'hsl(190 60% 50%)', 'Not Started': 'hsl(215 12% 55%)', Blocked: 'hsl(0 70% 55%)' };
@@ -60,7 +60,7 @@ function GoalPanel({ goal }: { goal: PublishedPeriod['goals'][number] }) {
 }
 
 export default function HealthcareV3() {
-  const { state, me } = useStaging();
+  const { state, me } = useHub();
   const [params, setParams] = useSearchParams();
   const held = scopes(state, me, 'healthcare.data.read');
   const periods = publishedPeriods(SYNTHETIC_PERIODS);

@@ -394,7 +394,7 @@ Deno.test("16 reading the access tables: own grants only; administrators see the
   const mine = await as<{ user_id: string }>(after, user("t_unit_gsr"), "SELECT DISTINCT user_id FROM public.access_grants");
   assertEquals(mine.error, null); assertEquals(mine.rows.map((r) => r.user_id), [id.t_unit_gsr]);
   for (const t of ["access_audit", "access_reviews", "access_review_items", "access_pending_grants", "access_settings", "access_capabilities", "access_roles", "access_role_capabilities", "access_scope_types"]) assertEquals(await count(user("t_unit_gsr"), t), 0, t);
-  assertEquals(await count(user("t_hc_admin"), "access_capabilities"), 27);
+  assertEquals(await count(user("t_hc_admin"), "access_capabilities"), 29);
   const ws = async (n: string) => (await as<{ w: string }>(after, user(n), "SELECT DISTINCT r.workspace w FROM public.access_grants g JOIN public.access_roles r ON r.code = g.role_code ORDER BY 1")).rows.map((r) => r.w);
   assertEquals(await ws("t_hc_admin"), ["healthcare"]); assertEquals(await ws("t_admin"), ["healthcare", "platform", "university"]);
   const aw = async (n: string) => (await as<{ w: string }>(after, user(n), "SELECT DISTINCT workspace w FROM public.access_audit ORDER BY 1")).rows.map((r) => r.w);

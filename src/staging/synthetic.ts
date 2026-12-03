@@ -1,9 +1,11 @@
 // Synthetic people and records for the staging preview. No production account, name or figure appears here.
 import { UNIT_IDS } from '@/lib/unit-config';
-import { backfill, emptyState, type AccessState } from './engine';
+import type { AccessState } from './engine';
+import type { Person } from './context';
+import { backfill, emptyState } from './simulation';
+export type { Person };
 import type { PublishedPeriod } from './healthcare-feed';
 
-export interface Person { id: string; name: string; title: string; legacy?: { role: string; unit?: string; active?: boolean } }
 
 export const PEOPLE: Person[] = [
   { id: 'nadia', name: 'Nadia Haddad', title: 'Strategic Planning Office · current administrator', legacy: { role: 'admin' } },
