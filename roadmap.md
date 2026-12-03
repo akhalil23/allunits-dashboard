@@ -73,3 +73,4 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Complete regression once on the corrected candidate; new frozen release with checksums and change record relative to d484cb3
 - [x] One final report
 - [ ] Waiting on the owner: safeguards date and authorization; second Platform administrator; SP Office lists; gateway review; Healthcare stakeholder confirmations; full regression again on the frozen version before cut-over; 1 January sync checkpoint
+- [x] Consolidated Credential Safeguards Deployment and Recovery Procedure in Files (supersedes earlier orders; mandatory rollback check; safe cancellation; stop conditions; evidence), checksummed — document only, frozen paths untouched
