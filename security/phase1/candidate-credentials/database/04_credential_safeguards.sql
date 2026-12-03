@@ -105,6 +105,120 @@ CREATE POLICY "Admins can read credential states" ON public.account_credentials
 CREATE POLICY "Admins can read credential events" ON public.credential_events
   FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'::app_role));
 
+-- 6b. Rollback control (one row). Holds the longest token lifetime seen on real tokens and whether a
+--     rollback has begun. While a rollback is in progress no credential state may change, so the
+--     rollback's check cannot be overtaken by a concurrent reset, change or session ending.
+CREATE TABLE public.credential_control (
+  only_row boolean PRIMARY KEY DEFAULT true CHECK (only_row),
+  token_lifetime_seconds integer CHECK (token_lifetime_seconds BETWEEN 60 AND 604800),
+  rollback_started_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO public.credential_control (only_row) VALUES (true);
+GRANT SELECT ON public.credential_control TO service_role;
+ALTER TABLE public.credential_control ENABLE ROW LEVEL SECURITY;
+
+-- Called first by every state change. It holds a shared lock on the control row until the caller's
+-- transaction ends, so a rollback that begins meanwhile waits for it and then sees its result.
+CREATE FUNCTION public.credential_assert_not_paused()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE started timestamptz; found_row boolean;
+BEGIN
+  SELECT true, c.rollback_started_at INTO found_row, started FROM public.credential_control c FOR SHARE;
+  IF found_row IS NOT TRUE THEN RAISE EXCEPTION 'credential control record is missing: credential changes are refused'; END IF;
+  IF started IS NOT NULL THEN RAISE EXCEPTION 'credential changes are paused: a rollback is in progress'; END IF;
+END $function$;
+
+CREATE FUNCTION public.credential_changes_paused()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT coalesce((SELECT c.rollback_started_at IS NOT NULL FROM public.credential_control c), true)
+$function$;
+
+-- Backend functions report the lifetime (expiry minus issue time) of the verified token they were
+-- called with. The longest one seen is kept; the rollback check never uses a shorter one.
+CREATE FUNCTION public.credential_note_token_lifetime(_seconds integer)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  UPDATE public.credential_control
+     SET token_lifetime_seconds = _seconds, updated_at = now()
+   WHERE _seconds BETWEEN 60 AND 604800 AND coalesce(token_lifetime_seconds, 0) < _seconds
+$function$;
+
+-- What still forbids a rollback, as counts only. An account blocks while
+--   * it must set a new password (a temporary password was issued, expired or not);
+--   * a token issued before its last credential change can still be alive (token lifetime plus one minute);
+--   * a session opened before its last credential change still exists and could be renewed.
+CREATE FUNCTION public.credential_rollback_blockers(_token_lifetime_seconds integer DEFAULT NULL)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE observed integer; lifetime integer; r jsonb;
+BEGIN
+  SELECT token_lifetime_seconds INTO observed FROM public.credential_control;
+  lifetime := greatest(observed, _token_lifetime_seconds);
+  IF lifetime IS NULL OR lifetime < 60 THEN
+    RAISE EXCEPTION 'credential rollback check: the token lifetime is unknown (no token observed); supply the configured lifetime in seconds';
+  END IF;
+  SELECT jsonb_build_object(
+    'pending_change', count(*) FILTER (WHERE c.must_change_password),
+    'temporary_unexpired', count(*) FILTER (WHERE c.temporary_expires_at IS NOT NULL AND c.temporary_expires_at > now()),
+    'temporary_expired', count(*) FILTER (WHERE c.temporary_expires_at IS NOT NULL AND c.temporary_expires_at <= now()),
+    'revoked_tokens_possibly_alive', count(*) FILTER (WHERE c.sessions_valid_after > now() - make_interval(secs => lifetime + 60)),
+    'revoked_sessions_still_open', count(*) FILTER (WHERE c.sessions_valid_after IS NOT NULL AND EXISTS (
+        SELECT 1 FROM auth.sessions s
+         WHERE s.user_id = c.user_id AND s.created_at < c.sessions_valid_after AND (s.not_after IS NULL OR s.not_after > now()))),
+    'token_lifetime_seconds_used', lifetime,
+    'token_lifetime_seconds_observed', observed)
+    INTO r FROM public.account_credentials c;
+  RETURN r || jsonb_build_object('blocked',
+    (r->>'pending_change')::int + (r->>'temporary_unexpired')::int + (r->>'temporary_expired')::int
+    + (r->>'revoked_tokens_possibly_alive')::int + (r->>'revoked_sessions_still_open')::int > 0);
+END $function$;
+
+-- Step 0 of ANY rollback (before the app, before the functions). In one transaction: waits for
+-- credential changes in flight, refuses when anything blocks, otherwise pauses credential changes.
+CREATE FUNCTION public.credential_rollback_begin(_token_lifetime_seconds integer DEFAULT NULL)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE b jsonb;
+BEGIN
+  PERFORM 1 FROM public.credential_control FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'credential control record is missing'; END IF;
+  LOCK TABLE public.account_credentials IN SHARE ROW EXCLUSIVE MODE;
+  b := public.credential_rollback_blockers(_token_lifetime_seconds);
+  IF (b->>'blocked')::boolean THEN
+    RAISE EXCEPTION 'credential rollback refused, nothing changed. Resolve these accounts forward first: %', b;
+  END IF;
+  UPDATE public.credential_control SET rollback_started_at = now(), updated_at = now();
+  RETURN b;
+END $function$;
+
+-- Ends the pause without rolling back (the rollback was abandoned, or the safeguards were applied again).
+CREATE FUNCTION public.credential_rollback_abort()
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  UPDATE public.credential_control SET rollback_started_at = NULL, updated_at = now()
+$function$;
+
 -- 7. State changes. Each one updates the state and writes the log in one transaction.
 --    Callable by backend functions only (service key); never from a browser.
 CREATE FUNCTION public.credential_mark_rotated(_user_id uuid, _actor_id uuid, _expires_at timestamptz, _reason text)
@@ -114,6 +228,7 @@ CREATE FUNCTION public.credential_mark_rotated(_user_id uuid, _actor_id uuid, _e
  SET search_path TO 'public'
 AS $function$
 BEGIN
+  PERFORM public.credential_assert_not_paused();
   IF _user_id IS NULL OR _actor_id IS NULL THEN RAISE EXCEPTION 'credential_mark_rotated: account and actor are required'; END IF;
   IF _user_id = _actor_id THEN RAISE EXCEPTION 'credential_mark_rotated: an administrator cannot issue a temporary password to their own account'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _actor_id AND role = 'admin'::public.app_role AND is_active = true) THEN
@@ -139,6 +254,7 @@ CREATE FUNCTION public.credential_mark_changed(_user_id uuid)
  SET search_path TO 'public'
 AS $function$
 BEGIN
+  PERFORM public.credential_assert_not_paused();
   IF _user_id IS NULL THEN RAISE EXCEPTION 'credential_mark_changed: account is required'; END IF;
   INSERT INTO public.account_credentials (user_id, must_change_password, temporary_expires_at, sessions_valid_after, password_set_at, updated_at)
   VALUES (_user_id, false, NULL, now(), now(), now())
@@ -155,6 +271,7 @@ CREATE FUNCTION public.credential_mark_sessions_revoked(_user_id uuid, _actor_id
  SET search_path TO 'public'
 AS $function$
 BEGIN
+  PERFORM public.credential_assert_not_paused();
   IF _user_id IS NULL OR _actor_id IS NULL THEN RAISE EXCEPTION 'credential_mark_sessions_revoked: account and actor are required'; END IF;
   IF _user_id <> _actor_id AND NOT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = _actor_id AND role = 'admin'::public.app_role AND is_active = true) THEN
     RAISE EXCEPTION 'credential_mark_sessions_revoked: actor is not an active administrator';
@@ -233,3 +350,14 @@ GRANT EXECUTE ON FUNCTION public.credential_mark_rotated(uuid, uuid, timestamptz
   public.credential_mark_changed(uuid), public.credential_mark_sessions_revoked(uuid, uuid, text),
   public.credential_note_refused(uuid, text), public.credential_recent_refusals(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.credential_hygiene_counts() TO authenticated, service_role;
+
+-- Rollback control: the pause check and the counts are for backend functions; beginning or abandoning
+-- a rollback is for the database owner only (no browser, no backend function, not the service key).
+REVOKE ALL ON FUNCTION public.credential_assert_not_paused() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.credential_changes_paused() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.credential_note_token_lifetime(integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.credential_rollback_blockers(integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.credential_rollback_begin(integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.credential_rollback_abort() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.credential_assert_not_paused(), public.credential_changes_paused(),
+  public.credential_note_token_lifetime(integer), public.credential_rollback_blockers(integer) TO service_role;

@@ -7,6 +7,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { corsHeaders, jsonResponse, readJsonBody } from "../_shared/authz.ts";
+import { tokenLifetimeOf } from "../_shared/authz.ts";
 import { passwordProblems } from "../_shared/password-policy.ts";
 
 const Body = z.object({
@@ -39,6 +40,15 @@ Deno.serve(async (req) => {
     const { current_password, new_password } = parsed.data;
 
     const service = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: noSession });
+
+    // The rollback check relies on the real token lifetime: report the one this verified token carries.
+    const lifetime = tokenLifetimeOf(token);
+    if (lifetime) await service.rpc("credential_note_token_lifetime", { _seconds: lifetime });
+    // While a rollback is in progress no password may change. Anything but a clear "not paused" is a refusal.
+    const { data: paused, error: pausedErr } = await service.rpc("credential_changes_paused");
+    if (pausedErr || paused !== false) {
+      return jsonResponse({ error: "Password changes are paused for maintenance. Please try again later.", code: "changes_paused" }, 503);
+    }
 
     // The account must exist in this app and be active.
     const [{ data: roles, error: roleErr }, { data: profile, error: profileErr }, { data: cred, error: credErr }] = await Promise.all([

@@ -71,10 +71,10 @@ async function rest(s: Stack, method: string, path: string, token: string | null
   return { status: r.status, json, text };
 }
 const svc = (s: Stack, fnName: string, args: unknown) => rest(s, "POST", `rpc/${fnName}`, keys[s].service, args);
-async function directPassword(s: Stack, token: string, password: string) {
+async function directPassword(s: Stack, token: string, password: string, current?: string) {
   const r = await fetch(`${base(s)}/auth/v1/user`, {
     method: "PUT", headers: { "Content-Type": "application/json", apikey: keys[s].anon, Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify(current === undefined ? { password } : { password, current_password: current }),
   });
   const body = await r.json().catch(() => ({}));
   return { status: r.status, code: body?.error_code ?? null, body };
@@ -191,11 +191,17 @@ Deno.test("02 native controls, as deployed today: the sign-in service accepts a 
 Deno.test("03 native controls, proposed: the sign-in service itself refuses weak passwords set directly", async () => {
   const s = await session("after", "t_norole");
   for (const p of ["abc123", "t_norole", "alllowercase12345", "NoSymbol12345678", "nouppercase-12345!", "SHORT-1a!"]) {
-    const r = await directPassword("after", s.access_token, p);
+    const r = await directPassword("after", s.access_token, p, pw("t_norole"));
     rec("NATIVE", "after", `direct change refused (${p.length} chars)`, r.status, r.code);
     assertEquals(r.status, 422, `'${p}' should be refused natively`); assertEquals(r.code, "weak_password");
   }
-  const ok = await directPassword("after", s.access_token, STRONG("t_norole"));
+  // The "require current password" setting is on: a direct change needs the right current password.
+  const none = await directPassword("after", s.access_token, STRONG("t_norole"));
+  assertEquals(none.status, 400); assertEquals(none.code, "current_password_required");
+  const bad = await directPassword("after", s.access_token, STRONG("t_norole"), "Not-The-Password-1!");
+  assertEquals(bad.status, 400); assertEquals(bad.code, "current_password_invalid");
+  rec("NATIVE", "after", "direct change without / with a wrong current password", none.code, bad.code);
+  const ok = await directPassword("after", s.access_token, STRONG("t_norole"), pw("t_norole"));
   assertEquals(ok.status, 200);
   // Existing weak passwords keep working for sign-in: native rules apply only when a password is set.
   assertEquals((await signIn("after", "t_unit_son")).status, 200, "existing predictable password still signs in until rotated");
@@ -323,9 +329,11 @@ async function rotationFlow(name: string) {
   rec("ROTATE", name, "temporary sign-in opens no function and no data; own state cannot be edited", "ok");
 
   // Bypass attempt: set a password straight at the sign-in service, skipping the app.
-  assertEquals((await directPassword(s, t.access_token, name)).status, 422, "weak direct change refused natively");
+  assertEquals((await directPassword(s, t.access_token, name, temp)).status, 422, "weak direct change refused natively");
   const side = STRONG(name, 9);
-  const direct = await directPassword(s, t.access_token, side);
+  // With "require current password" on, the screen in use before the safeguards (no current password) is refused.
+  assertEquals((await directPassword(s, t.access_token, side)).code, "current_password_required");
+  const direct = await directPassword(s, t.access_token, side, temp);
   assertEquals(direct.status, 200);
   lockedOut(await reach(s, t.access_token), `${name} after direct change, same token`);
   const t2 = await session(s, name, side);
@@ -368,6 +376,32 @@ async function rotationFlow(name: string) {
 for (const n of ["t_unit_son", "t_board", "t_pillar", "t_viewer", "t_hc_exec", "t_hc_admin"]) {
   Deno.test(`12 rotation end to end: ${n} (${USERS[n].role})`, () => rotationFlow(n));
 }
+
+Deno.test("12b current-password setting on: administrator reset, mandatory change and ordinary change all work; nothing else sets a password", async () => {
+  const s: Stack = "after"; const n = "t_hc_admin"; const admin = await session(s, "t_admin");
+  // The setting is really on at this sign-in service.
+  const cur = STRONG(n, 2); const before = await session(s, n, cur);
+  assertEquals((await directPassword(s, before.access_token, STRONG(n, 6))).code, "current_password_required");
+  // Ordinary change by an account that is not locked.
+  const ordinary = await fn(s, "change-password", before.access_token, { current_password: cur, new_password: STRONG(n, 6) });
+  assertEquals(ordinary.status, 200, ordinary.text);
+  assert((await signIn(s, n, cur)).status >= 400); const mine = await session(s, n, STRONG(n, 6));
+  assertEquals((await rest(s, "GET", "account_credentials?select=must_change_password", mine.access_token)).json[0].must_change_password, false);
+  // Administrator reset: no current password exists for the administrator to give, and none is needed.
+  const r = await fn(s, "admin-reset-password", admin.access_token, { action: "reset_password", user_id: ids[n], reason: "setting test" });
+  assertEquals(r.status, 200, r.text);
+  assert((await signIn(s, n, STRONG(n, 6))).status >= 400, "the previous password stopped working");
+  // Mandatory change with the temporary password as the current one.
+  const t = await session(s, n, r.json.temporary_password);
+  lockedOut(await reach(s, t.access_token), "locked until the mandatory change");
+  const wrong = await fn(s, "change-password", t.access_token, { current_password: STRONG(n, 6), new_password: STRONG(n, 7) });
+  assertEquals(wrong.json.code, "current_password_incorrect");
+  const done = await fn(s, "change-password", t.access_token, { current_password: r.json.temporary_password, new_password: STRONG(n, 7) });
+  assertEquals(done.status, 200, done.text);
+  const fresh = await session(s, n, STRONG(n, 7));
+  assertEquals(rowsOf((await reach(s, fresh.access_token))["db:hc_goals"]), "1", "access is back after the mandatory change");
+  rec("SETTING", "current password required: ordinary change, administrator reset, mandatory change", "ok");
+});
 
 Deno.test("13 an expired temporary password cannot be used to set a password; a new one must be issued", async () => {
   const s: Stack = "after"; const admin = await session(s, "t_admin");
@@ -420,7 +454,7 @@ Deno.test("15 repeated wrong current passwords are throttled per account", async
 Deno.test("16 credential records cannot be read or changed from a browser; privileged functions are closed", async () => {
   const s: Stack = "after";
   const who: [string, string | null][] = [["visitor", null], ["t_unit_gsr", (await session(s, "t_unit_gsr")).access_token], ["t_board", (await session(s, "t_board", STRONG("t_board", 2))).access_token],
-    ["t_hc_admin", (await session(s, "t_hc_admin", STRONG("t_hc_admin", 2))).access_token], ["t_inactive_admin", (await session(s, "t_inactive_admin")).access_token], ["t_tworoles", (await session(s, "t_tworoles")).access_token]];
+    ["t_hc_admin", (await session(s, "t_hc_admin", STRONG("t_hc_admin", 7))).access_token], ["t_inactive_admin", (await session(s, "t_inactive_admin")).access_token], ["t_tworoles", (await session(s, "t_tworoles")).access_token]];
   const victim = ids.t_viewer;
   let checks = 0;
   for (const [label, token] of who) {
@@ -484,29 +518,199 @@ Deno.test("18 deployment states: old functions with the new database lose no leg
   assertEquals(r.status, 403, "fails closed: this state is excluded by the deployment order (database first)");
 });
 
-Deno.test("19 rollback: removing the gate restores the Step A behaviour and keeps the credential history", async () => {
+// ── Rollback ───────────────────────────────────────────────────────────────────────────────────
+const SQLDIR = new URL("../../../security/phase1/candidate-credentials/database/", import.meta.url).pathname;
+async function psql(args: string[]) {
+  const p = new Deno.Command("env", { args: ["-u", "PGHOST", "-u", "PGUSER", "-u", "PGPASSWORD", "-u", "PGDATABASE", "-u", "PGPORT", "-u", "PGSSLMODE",
+    "psql", "-h", "127.0.0.1", "-p", "55532", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-q", "-At", "-d", "cred_after", ...args] });
+  const o = await p.output(); const d = new TextDecoder();
+  return { code: o.code, out: d.decode(o.stdout).trim(), err: d.decode(o.stderr) };
+}
+const sql = (q: string) => psql(["-c", q]);
+const blockers = async () => JSON.parse((await sql("select public.credential_rollback_blockers()")).out);
+const rollbackStarted = async () => (await sql("select rollback_started_at is not null from public.credential_control")).out === "t";
+const gateInPlace = async () => (await sql("select pg_get_functiondef('public.has_role(uuid, app_role)'::regprocedure) like '%account_credentials%'")).out === "t";
+const claimsOf = (token: string) => JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Report files visible to a token, asked of the database rules the storage service applies. */
+async function reportFiles(token: string) {
+  const c = claimsOf(token); const claims = JSON.stringify({ sub: c.sub, role: "authenticated", session_id: c.session_id }).replace(/'/g, "''");
+  const r = await sql(`begin; set local role authenticated; select set_config('request.jwt.claims', '${claims}', true); select count(*) from storage.objects where bucket_id = 'reports'; rollback;`);
+  assertEquals(r.code, 0, r.err); return Number(r.out.split("\n").pop());
+}
+/** Simulates time and sign-outs: sessions opened before a credential change end, and two hours pass. */
+const letRevocationsLapse = () => sql(`delete from auth.sessions s using public.account_credentials c where s.user_id = c.user_id and s.created_at < c.sessions_valid_after;
+  update public.account_credentials set sessions_valid_after = sessions_valid_after - interval '2 hours' where sessions_valid_after is not null;`);
+let lockedForRollback = { temp: "", token: "", oldToken: "" };
+
+Deno.test("19a rollback check uses the real token lifetime: measured from issued tokens, never shortened by the caller", async () => {
+  const s: Stack = "after"; const tok = (await session(s, "t_admin")).access_token; const c = claimsOf(tok);
+  assertEquals(c.exp - c.iat, 3600, "lifetime configured at the isolated sign-in service");
+  await fn(s, "admin-reset-password", tok, { action: "list_users" });
+  assertEquals((await sql("select token_lifetime_seconds from public.credential_control")).out, "3600", "recorded from verified tokens by the backend functions");
+  const b = await blockers(); assertEquals(b.token_lifetime_seconds_used, 3600);
+  assertEquals(JSON.parse((await sql("select public.credential_rollback_blockers(60)")).out).token_lifetime_seconds_used, 3600, "a shorter claim is ignored");
+  assertEquals(JSON.parse((await sql("select public.credential_rollback_blockers(7200)")).out).token_lifetime_seconds_used, 7200, "a longer one is honoured");
+  const unknown = await sql("begin; update public.credential_control set token_lifetime_seconds = null; select public.credential_rollback_blockers(); rollback;");
+  assertNotEquals(unknown.code, 0); assert(unknown.err.includes("token lifetime is unknown"), unknown.err);
+  // Boundary: a token issued just before a credential change can live for the lifetime (plus one minute of margin).
+  const alone = (age: number) => sql(`begin; update public.account_credentials set must_change_password = false, temporary_expires_at = null, sessions_valid_after = null;
+    delete from auth.sessions; update public.account_credentials set sessions_valid_after = now() - interval '${age} seconds' where user_id = '${ids.t_admin}';
+    insert into public.account_credentials (user_id, sessions_valid_after) values ('${ids.t_admin}', now() - interval '${age} seconds') on conflict (user_id) do nothing;
+    select public.credential_rollback_blockers()->>'revoked_tokens_possibly_alive'; rollback;`);
+  assertEquals((await alone(3600 + 50)).out.split("\n").pop(), "1", "still inside the token lifetime: blocks");
+  assertEquals((await alone(3600 + 70)).out.split("\n").pop(), "0", "past the token lifetime: no longer blocks");
+  rec("ROLLBACK", "token lifetime measured 3600 s = configured; shorter claims ignored; boundary at lifetime + 60 s", "ok");
+});
+
+Deno.test("19b rollback is refused, and changes nothing, for each kind of lock on its own", async () => {
+  const u = ids.t_unit_gsr; await session("after", "t_unit_gsr");
+  const clear = "update public.account_credentials set must_change_password = false, temporary_expires_at = null, sessions_valid_after = null;";
+  const one = `insert into public.account_credentials (user_id) values ('${u}') on conflict (user_id) do nothing;`;
+  const cases: [string, string, string][] = [
+    ["mandatory change pending", `update public.account_credentials set must_change_password = true where user_id = '${u}';`, "pending_change"],
+    ["temporary password not yet expired", `update public.account_credentials set temporary_expires_at = now() + interval '1 day' where user_id = '${u}';`, "temporary_unexpired"],
+    ["temporary password expired and unused", `update public.account_credentials set temporary_expires_at = now() - interval '1 day' where user_id = '${u}';`, "temporary_expired"],
+    ["sessions ended ten minutes ago (old token may be alive)", `delete from auth.sessions; update public.account_credentials set sessions_valid_after = now() - interval '10 minutes' where user_id = '${u}';`, "revoked_tokens_possibly_alive"],
+    ["sessions ended long ago but an old session is still open", `update auth.sessions set created_at = now() - interval '5 hours' where user_id = '${u}'; update public.account_credentials set sessions_valid_after = now() - interval '3 hours' where user_id = '${u}';`, "revoked_sessions_still_open"],
+  ];
+  for (const [label, setup, key] of cases) {
+    const r = await sql(`begin; ${clear} ${one} ${setup} select public.credential_rollback_begin(); commit;`);
+    assertNotEquals(r.code, 0, `${label}: must be refused`);
+    assert(r.err.includes("credential rollback refused") && new RegExp(`"${key}": 1\\b`).test(r.err), `${label}: ${r.err}`);
+    // Every other count is zero: this lock alone was the reason.
+    for (const [, , other] of cases) if (other !== key) assert(new RegExp(`"${other}": 0\\b`).test(r.err), `${label}: ${other} should be 0 in ${r.err}`);
+    assertEquals(await rollbackStarted(), false); assertEquals(await gateInPlace(), true);
+    rec("ROLLBACK", `refused: ${label}`, "ok");
+  }
+  const none = await sql(`begin; ${clear} delete from auth.sessions; select public.credential_rollback_begin()->>'blocked'; rollback;`);
+  assertEquals(none.code, 0, none.err); assertEquals(none.out.split("\n").pop(), "false", "with no lock at all the check passes");
+  assertEquals(await rollbackStarted(), false, "the trial was not kept");
+  // Only the database owner can begin or abandon a rollback: not a browser, not the service key.
+  for (const key of [keys.after.anon, keys.after.service]) for (const f of ["credential_rollback_begin", "credential_rollback_abort"]) {
+    assert((await rest("after", "POST", `rpc/${f}`, key, {})).status >= 400, `${f} is closed`);
+  }
+  assert((await rest("after", "GET", "credential_control?select=*", (await session("after", "t_admin")).access_token)).json?.length !== 1, "control record is not readable from a browser");
+});
+
+Deno.test("19c a really locked account: the script, the check, direct requests, report files, old sessions and a direct password change all stay closed", async () => {
+  const s: Stack = "after"; const n = "t_viewer"; const admin = await session(s, "t_admin");
+  const old = await session(s, n, STRONG(n, 2));
+  assert(await reportFiles(old.access_token) > 0, "the account reads report files before it is locked");
+  const r = await fn(s, "admin-reset-password", admin.access_token, { action: "reset_password", user_id: ids[n], reason: "rollback test" });
+  assertEquals(r.status, 200, r.text);
+  const locked = await session(s, n, r.json.temporary_password);
+  lockedForRollback = { temp: r.json.temporary_password, token: locked.access_token, oldToken: old.access_token };
+  const events = (await sql("select count(*) from public.credential_events")).out;
+  // The check and the script both refuse; nothing changes.
+  const begin = await sql("select public.credential_rollback_begin()");
+  assertNotEquals(begin.code, 0); assert(begin.err.includes("credential rollback refused"), begin.err);
+  const script = await psql(["-1", "-f", `${SQLDIR}04_rollback.sql`]);
+  assertNotEquals(script.code, 0, "the rollback script refuses"); assert(script.err.includes("04_rollback refused, nothing changed"), script.err);
+  assertEquals(await gateInPlace(), true); assertEquals(await rollbackStarted(), false);
+  assertEquals((await sql("select count(*) from public.credential_events")).out, events);
+  // Still locked everywhere the database or the current functions decide.
+  for (const tok of [locked.access_token, old.access_token]) {
+    lockedOut(await reach(s, tok), "locked account after the refused rollback");
+    assertEquals(await reportFiles(tok), 0, "no report file for a locked account or its earlier session");
+  }
+  assert((await refresh(s, old.refresh_token)).status >= 400, "the earlier session cannot be renewed");
+  // The password screen used before the safeguards (and any direct call) cannot set a password without the current one,
+  // and a direct change with it does not unlock.
+  assertEquals((await directPassword(s, locked.access_token, STRONG(n, 8))).code, "current_password_required");
+  rec("ROLLBACK", "locked account: script and check refuse; data, report files, earlier session and direct change closed", "ok");
+});
+
+Deno.test("19d earlier backend functions do not know the lock: redeploying them while an account is locked is prohibited, and the check enforces the order", async () => {
+  // State "functions rolled back, database not": the functions of the deployed project against the safeguarded database.
+  const viaOld = await reach("mixOldFnNewDb", lockedForRollback.token);
+  const answered = Object.entries(viaOld).filter(([k, v]) => k.startsWith("fn:") && v.startsWith("200")).map(([k]) => k.slice(3));
+  rec("ROLLBACK", "earlier functions asked by a locked account: functions that answered", answered.length, answered.join(","));
+  assert(answered.length > 0, "the earlier functions read roles with service authority and ignore the lock (reason for the prohibition)");
+  // Direct database requests and report files stay closed in that state too: the database gate does not depend on the functions.
+  for (const [k, v] of Object.entries(viaOld)) if (k.startsWith("db:") && !SELF_TABLES.includes(k.slice(3))) assert(v.startsWith("401") || v.startsWith("403") || rowsOf(v) === "0", `${k} ${v}`);
+  assertEquals(await reportFiles(lockedForRollback.token), 0);
+  // Therefore step 0 of any rollback is the check, and it refuses while this account is locked.
+  assertNotEquals((await sql("select public.credential_rollback_begin()")).code, 0);
+  // The secure paths that resolve a locked account live in the current functions and keep working: forward recovery.
+  const s: Stack = "after"; const n = "t_viewer"; const admin = await session(s, "t_admin");
+  const again = await fn(s, "admin-reset-password", admin.access_token, { action: "reset_password", user_id: ids[n], reason: "re-issue" });
+  assertEquals(again.status, 200, "an administrator can re-issue a temporary password");
+  assert((await signIn(s, n, lockedForRollback.temp)).status >= 400, "the earlier temporary password stopped working");
+  const t = await session(s, n, again.json.temporary_password);
+  const done = await fn(s, "change-password", t.access_token, { current_password: again.json.temporary_password, new_password: STRONG(n, 5) });
+  assertEquals(done.status, 200, done.text);
+  const fresh = await session(s, n, STRONG(n, 5));
+  assert(await reportFiles(fresh.access_token) > 0, "resolved forward: access is back");
+  lockedOut(await reach(s, lockedForRollback.token), "token from before the resolution");
+  rec("ROLLBACK", "locked account resolved forward (re-issue, mandatory change); rollback of any layer refused meanwhile", "ok");
+});
+
+Deno.test("19e the check is atomic: a credential change in flight is waited for and seen; once a rollback has begun no credential can change", async () => {
   const s: Stack = "after"; const admin = await session(s, "t_admin");
-  const r = await fn(s, "admin-reset-password", admin.access_token, { action: "reset_password", user_id: ids.t_hc_exec });
-  assertEquals(r.status, 200);
-  const locked = await session(s, "t_hc_exec", r.json.temporary_password);
-  lockedOut(await reach(s, locked.access_token), "locked before rollback");
-  const eventsBefore = (await rest(s, "GET", "credential_events?select=id", keys[s].service)).json.length;
-  const p = new Deno.Command("bash", { args: ["-c", `env -u PGHOST -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGPORT -u PGSSLMODE psql -h 127.0.0.1 -p 55532 -U postgres -v ON_ERROR_STOP=1 -q -d cred_after -1 -f ${new URL("../../../security/phase1/candidate-credentials/database/04_rollback.sql", import.meta.url).pathname} && env -u PGHOST -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGPORT -u PGSSLMODE psql -h 127.0.0.1 -p 55532 -U postgres -q -d cred_after -c "NOTIFY pgrst, 'reload schema'"`] });
-  const out = await p.output(); assertEquals(out.code, 0, new TextDecoder().decode(out.stderr));
-  // Database rolled back, functions still new (rollback order is app, functions, database; this is the last step).
-  const direct = await rest(s, "GET", "hc_goals?select=code", locked.access_token);
-  assertEquals(direct.json.length, 1, "after rollback the role rules answer as in Step A");
-  assertEquals((await rest(s, "GET", "credential_events?select=id", keys[s].service)).json.length, eventsBefore, "credential history kept");
-  assertEquals((await signIn(s, "t_hc_exec", r.json.temporary_password)).status, 200, "passwords are not touched by a rollback");
-  rec("ROLLBACK", "gate removed, Step A behaviour, history kept", "ok");
-  // Put the gate back so the suite can be re-run.
-  const sqlFile = new URL("../../../security/phase1/candidate-credentials/database/04_credential_safeguards.sql", import.meta.url).pathname;
-  const sql = await Deno.readTextFile(sqlFile);
-  const hasRole = sql.slice(sql.indexOf("CREATE OR REPLACE FUNCTION public.has_role"), sql.indexOf("-- 6."));
-  const policy = sql.slice(sql.indexOf('CREATE POLICY "Credential gate for session snapshots"'), sql.indexOf('CREATE POLICY "Users can read own credential state"'));
-  await Deno.writeTextFile("/tmp/cred/reapply_gate.sql", hasRole + policy);
-  const back = new Deno.Command("bash", { args: ["-c", `env -u PGHOST -u PGUSER -u PGPASSWORD -u PGDATABASE -u PGPORT -u PGSSLMODE psql -h 127.0.0.1 -p 55532 -U postgres -v ON_ERROR_STOP=1 -q -d cred_after -1 -f /tmp/cred/reapply_gate.sql`] });
-  assertEquals((await back.output()).code, 0);
+  // Every recent change still blocks (tokens issued before it may be alive).
+  const now = await blockers(); assertEquals(now.blocked, true); assert(now.revoked_tokens_possibly_alive > 0);
+  assertEquals(now.pending_change, 0, "no account is waiting for a mandatory change at this point");
+  await letRevocationsLapse();
+  assertEquals((await blockers()).blocked, false, "after the token lifetime has passed and old sessions ended, nothing blocks");
+  // Race 1: sessions are being ended in an open transaction while the rollback check starts.
+  const inFlight = psql(["-c", `begin; select public.credential_mark_sessions_revoked('${ids.t_unit_son}', '${ids.t_admin}', 'race'); select pg_sleep(3); commit;`]);
+  await sleep(1000); const t0 = Date.now();
+  const begin = await sql("select public.credential_rollback_begin()");
+  const waited = Date.now() - t0; assertEquals((await inFlight).code, 0);
+  assert(waited > 1200, `the check waited for the change in flight (${waited} ms)`);
+  assertNotEquals(begin.code, 0, "and then refused because of it"); assert(/"revoked_tokens_possibly_alive": 1\b/.test(begin.err), begin.err);
+  assertEquals(await rollbackStarted(), false);
+  rec("ROLLBACK", "concurrent session ending: check waited (ms) and refused", waited);
+  await letRevocationsLapse(); assertEquals((await blockers()).blocked, false);
+  // Race 2: the rollback check holds its transaction open while an administrator issues a temporary password.
+  const holding = psql(["-c", "begin; select public.credential_rollback_begin(); select pg_sleep(3); commit;"]);
+  await sleep(1000); const t1 = Date.now();
+  const reset = await fn(s, "admin-reset-password", admin.access_token, { action: "reset_password", user_id: ids.t_hc_viewer, reason: "race" });
+  const waited2 = Date.now() - t1; assertEquals((await holding).code, 0);
+  assert(waited2 > 1200, `the reset waited for the check (${waited2} ms)`);
+  assertEquals(reset.status, 400, "and was refused: credential changes are paused"); assertEquals(reset.json.temporary_password, undefined);
+  assertEquals(await rollbackStarted(), true);
+  assertEquals((await sql(`select count(*) from public.account_credentials where user_id = '${ids.t_hc_viewer}' and must_change_password`)).out, "0", "the account was not locked");
+  assertEquals((await signIn(s, "t_hc_viewer", STRONG("t_hc_viewer", 3))).status, 200, "and its password is unchanged");
+  rec("ROLLBACK", "concurrent administrator reset: waited (ms), refused, account and password unchanged", waited2);
+  // While the rollback is in progress: no reset, no session ending, no password change.
+  assertEquals((await fn(s, "admin-reset-password", admin.access_token, { action: "revoke_sessions", user_id: ids.t_hc_viewer, reason: "paused" })).status, 400);
+  const mine = await session(s, "t_hc_viewer", STRONG("t_hc_viewer", 3));
+  const cp = await fn(s, "change-password", mine.access_token, { current_password: STRONG("t_hc_viewer", 3), new_password: STRONG("t_hc_viewer", 4) });
+  assertEquals(cp.status, 503); assertEquals(cp.json.code, "changes_paused");
+  assertEquals((await signIn(s, "t_hc_viewer", STRONG("t_hc_viewer", 3))).status, 200, "password unchanged while paused");
+  assertEquals((await blockers()).blocked, false, "nothing became locked during the pause");
+  rec("ROLLBACK", "while a rollback is in progress: reset, session ending and password change refused", "ok");
+});
+
+Deno.test("19f full rollback with nobody locked: Step A behaviour and safeguards restored, completed rotations and history kept", async () => {
+  const eventsBefore = (await sql("select count(*) from public.credential_events")).out;
+  const statesBefore = (await sql("select md5(string_agg(c::text, '|' order by user_id)) from public.account_credentials c")).out;
+  const script = await psql(["-1", "-f", `${SQLDIR}04_rollback.sql`]);
+  assertEquals(script.code, 0, script.err); assertEquals(await gateInPlace(), false);
+  // Fully rolled-back state: earlier functions and the rolled-back database. Same answers as the deployed project (Step A).
+  for (const n of ["t_admin", "t_unit_gsr", "t_tworoles", "t_inactive"]) {
+    const r = await reach("mixOldFnNewDb", (await session("mixOldFnNewDb", n)).access_token);
+    const ref = await reach("before", (await session("before", n)).access_token);
+    for (const k of Object.keys(ref)) if (k !== "fn:account administration") assertEquals(r[k], ref[k], `rolled back ${n} ${k}`);
+  }
+  assertEquals((await reach("mixOldFnNewDb", null))["db:reports"].startsWith("200:0") || denied(Number((await reach("mixOldFnNewDb", null))["db:reports"].split(":")[0])), true, "visitors still get nothing");
+  // Completed rotations: the rotated passwords are the passwords; the predictable ones stay dead.
+  for (const n of ["t_unit_son", "t_board", "t_pillar"]) {
+    assertEquals((await signIn("after", n, STRONG(n, 2))).status, 200, `${n}: rotated password kept`);
+    assert((await signIn("after", n, n)).status >= 400, `${n}: predictable password not restored`);
+  }
+  assertEquals((await sql("select count(*) from public.credential_events")).out, eventsBefore, "credential history kept");
+  assertEquals((await sql("select md5(string_agg(c::text, '|' order by user_id)) from public.account_credentials c")).out, statesBefore, "credential states kept");
+  rec("ROLLBACK", "nobody locked: gate removed, Step A answers, rotated passwords and history kept", "ok");
+  // Put the gate back and end the pause so the suite can be re-run.
+  const full = await Deno.readTextFile(`${SQLDIR}04_credential_safeguards.sql`);
+  const hasRole = full.slice(full.indexOf("CREATE OR REPLACE FUNCTION public.has_role"), full.indexOf("-- 6."));
+  const policy = full.slice(full.indexOf('CREATE POLICY "Credential gate for session snapshots"'), full.indexOf('CREATE POLICY "Users can read own credential state"'));
+  await Deno.writeTextFile("/tmp/cred/reapply_gate.sql", hasRole + policy + "SELECT public.credential_rollback_abort();\n");
+  assertEquals((await psql(["-1", "-f", "/tmp/cred/reapply_gate.sql"])).code, 0);
+  assertEquals(await gateInPlace(), true); assertEquals(await rollbackStarted(), false);
 });
 
 Deno.test("20 unrelated data untouched: Healthcare, snapshot history, reports, roles and profiles are byte-identical", async () => {

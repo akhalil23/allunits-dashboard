@@ -3,6 +3,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders, readJsonBody } from "../_shared/authz.ts";
 import { can, holds, identify, requireCapability } from "../_shared/entitlements.ts";
+import { tokenLifetimeOf } from "../_shared/authz.ts";
 import { generateTemporaryPassword } from "../_shared/password-policy.ts";
 
 // Every password this function sets is generated here; a typed password is never accepted.
@@ -35,6 +36,10 @@ Deno.serve(async (req) => {
     });
     const json = (b: unknown, status = 200) =>
       new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    // The rollback check relies on the real token lifetime: report the one this verified token carries.
+    const lifetime = tokenLifetimeOf((req.headers.get("Authorization") ?? "").slice(7).trim());
+    if (lifetime) await adminClient.rpc("credential_note_token_lifetime", { _seconds: lifetime });
 
     if (action === "reset_password") {
       if (typeof user_id !== "string" || !UUID.test(user_id)) return json({ error: "user_id required" }, 400);

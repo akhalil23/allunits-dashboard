@@ -64,3 +64,11 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Candidate frozen: source, database scripts, fixtures, evidence, production build, test runner (`release/FREEZE.md`; Files: sp-hub-2.0/frozen-candidate)
 - [x] Credential safeguards deployment checklist, staging acceptance walkthrough, Healthcare H1–H9 recommendations delivered
 - [ ] Waiting on the owner: safeguards date and authorization; the two password settings; second Platform administrator; SP Office lists; answers to H1–H9; staging acceptance; 1 January sync checkpoint
+
+## SP Hub 2.0 — Credential rollback corrections and re-freeze (instructions of 3 Dec 16:22 UTC)
+- [ ] Rollback guard: pending changes, temporary credentials (expired or not), still-valid revoked sessions, against the configured token lifetime; atomic, safe against concurrent credential changes
+- [ ] Function/app rollback cannot bypass locks (privileged paths, direct database, storage, existing sessions); minimum secure change and recovery kept, otherwise partial rollback prohibited
+- [ ] Tests with the current-password setting on: administrator reset, mandatory change, ordinary change
+- [ ] Healthcare integration requirements document (Files)
+- [ ] Complete regression once on the corrected candidate; new frozen release with checksums and change record relative to d484cb3
+- [ ] One final report

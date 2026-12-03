@@ -117,3 +117,13 @@ export function sanitizeChatMessages(input: unknown, maxMessages = 40, maxChars 
   }
   return out;
 }
+
+/** Seconds between issue and expiry of a token. Read only after the sign-in service has verified the token. */
+export function tokenLifetimeOf(token: string): number | null {
+  try {
+    const part = token.split(".")[1] ?? "";
+    const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")));
+    const life = Number(claims?.exp) - Number(claims?.iat);
+    return Number.isInteger(life) && life >= 60 && life <= 604800 ? life : null;
+  } catch { return null; }
+}

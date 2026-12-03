@@ -59,8 +59,8 @@ gw() { # name functions-dir api-port auth-port port
 }
 {
 gotrue cred_before 55561 env
-# Native password rules proposed for production: 12 characters, lower + upper + digit + symbol.
-gotrue cred_after 55562 env GOTRUE_PASSWORD_MIN_LENGTH=12 "GOTRUE_PASSWORD_REQUIRED_CHARACTERS=abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789:!@#\$%^&*()_+-=[]{};'|<>?,./\`~"
+# Native rules proposed for production: 12 characters, lower + upper + digit + symbol, and the current password required to change a password.
+gotrue cred_after 55562 env GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_CURRENT_PASSWORD=true GOTRUE_PASSWORD_MIN_LENGTH=12 "GOTRUE_PASSWORD_REQUIRED_CHARACTERS=abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789:!@#\$%^&*()_+-=[]{};'|<>?,./\`~"
 api cred_before 55541; api cred_after 55542
 gw before $ROOT/supabase/functions 55541 55561 55551
 gw after $O/supabase/functions 55542 55562 55552
