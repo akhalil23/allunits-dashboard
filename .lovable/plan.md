@@ -36,7 +36,7 @@ Seven statuses and submission rules, optional Tracks, direct/derived progress so
 | Hub decision | Audit | Result |
 |---|---|---|
 | H1 identifiers; indicators at Action level | Indicators exist at Action, Step and Track; Step codes repeat on archived Steps | Keep record IDs as keys. H1 needs extending to three indicator levels (your approval) |
-| H2 immutable publications | No publication step exists (D3) | Requirement stands; demo simulates publications in the copy only |
+| H2 immutable publications | No publication step exists (D3) | Requirement stands; the demonstration simulates publications in the offline dataset only |
 | H3 Studio owns values; V3 only approved derived analyses | D4, D5, D6 open | Coverage, roll-up and range are V3 derived analyses, each marked provisional |
 | H4 KPI semantics | All 130 structured fields empty (D10) | Achievement stays disabled; contract carries the fields as empty |
 | H5 planned/allocated/utilized, "unavailable" | Allocated/utilized built, empty (D8, D12) | Consistent |
@@ -73,7 +73,7 @@ No shared code exists between Healthcare and the monthly synchronization.
 - An import-boundary test: Healthcare may import only shared screen parts, theme and the role lookup; nothing outside Healthcare may import it, except the existing route.
 - The existing 73 app tests, type check and published-bundle scan (with V3 dataset markers) on every milestone.
 
-**Can proceed now (after your approval)** | **Stays gated**
+| Can proceed now (after your approval) | Stays gated |
 |---|---|
 | Evolving V2 into V3 in place, in the draft | Accepting or publishing V3 |
 | Contract 2, validator, calculations, Guide, tests | Advisor function deployment |
