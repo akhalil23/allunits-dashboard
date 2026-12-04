@@ -23,3 +23,12 @@ app and all calculations are identical.
 
 Check: `release/verify-freeze.sh`. Before the production cut-over the full regression is run again on this exact
 commit. A frozen path changes only for a genuine defect; then run `supabase/tests/run-all.sh` and write a new record.
+
+## Selective freeze (owner approval of 4 December 2026, 18:32 UTC)
+
+`e813513` stays the immutable baseline and the release line: main remains identical to it in every frozen path, and the
+credential safeguards and Phase 2 are released from it under their unchanged conditions. Healthcare Dashboard V3 is
+developed only in a development draft, inside the Healthcare folders (rules: root `AGENTS.md` and
+`src/lib/healthcare/AGENTS.md`). Accepting that draft into main is a production step: explicit approval, protected-zone
+check, no demonstration data, `derive_app.py` re-run, full regression on the exact result and a new record here.
+Approved plan and policy: Files `sp-hub-2.0/healthcare-v3`.

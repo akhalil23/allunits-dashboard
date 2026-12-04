@@ -74,3 +74,10 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] One final report
 - [ ] Waiting on the owner: safeguards date and authorization; second Platform administrator; SP Office lists; gateway review; Healthcare stakeholder confirmations; full regression again on the frozen version before cut-over; 1 January sync checkpoint
 - [x] Consolidated Credential Safeguards Deployment and Recovery Procedure in Files (supersedes earlier orders; mandatory rollback check; safe cancellation; stop conditions; evidence), checksummed — document only, frozen paths untouched
+
+## Healthcare Dashboard V3 (approved 4 Dec 18:32 UTC; demonstration 17 Dec)
+- [x] Audit verified against the Hub; plan, selective freeze policy and export specification in Files (sp-hub-2.0/healthcare-v3)
+- [ ] Development draft created; verification gates (backend, publishing, data protection, protected-zone and import-boundary checks) — in the draft
+- [ ] Waiting on the owner: institutional structure export from the Reporting Studio chat, uploaded in the draft's chat
+- [ ] Draft: Contract 2, validator, calculations; seven tabs; Guide; Advisor (conditional); demonstration dataset; rehearsal
+- [ ] Gated, each needing separate approval: acceptance into main, publishing, Advisor function deployment, database changes, live Studio integration

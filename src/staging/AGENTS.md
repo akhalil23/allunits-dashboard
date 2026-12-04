@@ -1,0 +1,5 @@
+# Staging preview rules
+
+- `src/staging/` is imported only behind `import.meta.env.DEV` and routed only through `isPreviewHost()`; `scripts/verify-production-bundle.sh` must report clean before publishing. Why: staging people, View As and simulation must not ship, and a hidden route is not a security boundary.
+- Staging files outside `src/staging/isolated/` use synthetic data and never touch a backend, session, storage or network address; `src/staging/isolated/` may only call same-origin `/__isolated/*` paths, which exist solely on the harness server (`supabase/tests/integrated/vite.isolated.config.ts`). `src/staging/staging.test.ts` enforces both. Why: the preview shares the live backend, so real authorization is exercised only against the local stack.
+- The Healthcare published-period interface (`src/staging/healthcare-feed.ts`) is provisional and synthetic-only; do not connect it to real data or to the Reporting Studio; V3 may add only derived analyses approved under the Healthcare methodology, never a Studio formula. Why: owner decisions H1–H9; methodology pending.
