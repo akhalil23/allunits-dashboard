@@ -1,89 +1,144 @@
-# Final release decisions: credential rollback guard, password-setting check, Healthcare requirements
+# Healthcare Dashboard V3 — revised implementation plan (planning only)
 
-Your decisions are recorded. The frozen candidate `d484cb3` is untouched. Reading it against your two credential
-conditions found two genuine issues; both need a small, targeted correction before the safeguards are deployed.
+Nothing is created, changed or deployed under this plan until you approve it. All checks below were read-only.
 
-## What I confirmed by reading the frozen candidate
+## 1. Audit verification
 
-| Your condition | Finding |
+**Confirmed today in the Hub**
+- Frozen release: identical to `e813513` (freeze check passed).
+- Pilot data: 1 Goal, 4 Actions, 13 Steps, 13 indicators, 41 budget lines, 65 updates. Every update has no status, progress, indicator value or blocker; narrative exists for Q1–Q3 only (13, 11, 11). 3 numeric indicator targets. Budget: 37 numeric lines ($5.47M), 4 non-numeric.
+- Disabled methods are off in configuration (expected progress, On/Below Target, schedule variance, funding gap from zero).
+- Access: Healthcare tables readable only by Healthcare roles; signed-out callers cannot run the access functions. One Healthcare executive account and one administrator exist.
+- Audit defects confirmed in code: four statuses only; coverage counts a narrative comment; Budget tab shows the Goal's progress beside each Action; an unreported Goal is drawn as a zero bar; "direction validated" is fixed text.
+
+**Confirmed in the Studio's source (read-only copy)**
+Seven statuses and submission rules, optional Tracks, direct/derived progress source, four budget requirement types, six blocker categories, indicator versions, no publication step.
+
+**Not verifiable from here**
+- Every Studio count (98 Steps, 58 Tracks, 130 indicators, 173 lines, $18.47M): the Studio database is not readable from the Hub. They are reconciled against the authorized export (step 4).
+- That the deployed Advisor equals its source; the production bundle scan was not re-run (it builds; last result clean on the identical frozen version).
+
+**Discrepancies and where I do not follow the audit**
+| Audit | Position in this plan |
 |---|---|
-| Safeguards independently deployable | Confirmed. They depend on nothing from Phase 2; Phase 2 depends on them. |
-| "Require current password" must not interfere with administrator resets or mandatory changes | By design it does not: both go through the backend, which sets the password with service authority; the mandatory change checks the current password itself. But the isolated tests never ran with this setting switched on, so it is not proven. |
-| Same setting, today's live screen | Issue 1. Today's "change password" screen sends no current password. If the setting is switched on before the new app is live (the documented order), or left on after an app rollback, that screen is refused. |
-| Rollback must not restore access to a credential-locked account | Issue 2. The current rollback script removes the lock check for everyone. The existing test shows it: an account waiting for its mandatory change reads data again after rollback. An expired temporary password would also stop expiring, and a session ended by an administrator would work again until its token ends (up to one hour). |
-| Rollback must not undermine completed rotations | Passwords are not touched, so rotated passwords stay. The password rules stay too, provided the sign-in settings are not rolled back. |
+| "Five" budget cases (its table has six) | Six cases, as you listed |
+| $18.47M from "68 fixed lines" | 61 positive lines + 7 genuine zeros; labelled Known Fixed Planned Budget |
+| Coverage "funnel" due → assigned → draft → submitted | Four independent measures side by side; no funnel |
+| D5: only Tracks owe updates (142) | Both models carried; all Steps are "direct" today, so the Studio's present rule gives 156 |
+| D6: Deferred exempt | Not applied; Deferred shown separately, exemption pending |
+| Roll-up = flat mean over obligations | Step-balanced roll-up (section 5), provisional |
+| Retire pilot tables, legacy code, Analysis Report | Nothing retired (H8 and your constraint) |
+| Goal-scoped reading "retain" | Stays disabled (H7) |
+| Stacked bar instead of donut | Donut for composition as on University screens; stacked bars for comparison across Goals |
+| Scenario "current quarter" Q1 2027 | Future quarters shown as illustrative scenarios only |
 
-## Proposed corrections (credential safeguards only)
+## 2. Reconciliation H1–H9 with D1–D14
+| Hub decision | Audit | Result |
+|---|---|---|
+| H1 identifiers; indicators at Action level | Indicators exist at Action, Step and Track; Step codes repeat on archived Steps | Keep record IDs as keys. H1 needs extending to three indicator levels (your approval) |
+| H2 immutable publications | No publication step exists (D3) | Requirement stands; demo simulates publications in the copy only |
+| H3 Studio owns values; V3 only approved derived analyses | D4, D5, D6 open | Coverage, roll-up and range are V3 derived analyses, each marked provisional |
+| H4 KPI semantics | All 130 structured fields empty (D10) | Achievement stays disabled; contract carries the fields as empty |
+| H5 planned/allocated/utilized, "unavailable" | Allocated/utilized built, empty (D8, D12) | Consistent |
+| H6 versioned one-way feed | Contract 2 lacks several H6 items | Refined in section 4 |
+| H7 viewer permissions | — | Unchanged |
+| H8 pilot preserved | Audit says retire | H8 prevails |
+| H9 Studio verification before real data | 15.3 checks | Still required before live data; the structure export is a one-off authorized file, not a connection |
+D1, D2 are answered by your direction. D7, D9, D11, D13 stay with Healthcare stakeholders and block nothing for 17 December.
 
-1. **Guarded rollback.** The rollback script refuses, and changes nothing, while any account is locked: a mandatory
-   change pending, a temporary password unexpired or expired-unused, or sessions ended within the last token lifetime.
-   The message lists counts only. Same principle as the Phase 2 rollback.
-2. **Safe retreat while accounts are locked.** The app and backend functions can go back; the database lock stays.
-   Locked accounts remain locked and are resolved forward (owner sets the password, or an administrator issues a new
-   temporary one after the forward fix). Recorded as the only permitted partial rollback, and tested in that mixed state.
-3. **Setting order.** "Require current password" is switched on last, after the new app is live and checked, and
-   switched off first in any rollback. Length, character types and the leaked-password check stay first, and are never
-   rolled back.
-4. **Proof with the setting on.** The isolated sign-in service runs with the setting on for the candidate, with checks
-   that an administrator reset, a mandatory change and an ordinary change all still work, and that a direct change
-   without the current password is refused. If the local service version cannot express the setting, this is checked
-   on deployment day with the temporary test account instead, and said so.
-5. **Tests.** Replace the present rollback test with: refused while locked; locked account still locked after an app
-   and function rollback; allowed only when nobody is locked; rotated accounts unchanged throughout.
+## 3. Architecture and isolation
+V3 is built in a **remix of the Hub** (a separate project), in that project's own chat. This project receives no change.
 
-These touch frozen paths (the credential rollback script, its tests and the checklist), so they produce a new frozen
-version. Nothing else changes. No Phase 2 file, gateway file or Healthcare file is edited.
+| Layer | How it is isolated | Confirmed by |
+|---|---|---|
+| Code | Separate project and repository; `e813513` and its archives stay here | Platform documentation |
+| Backend and data | The copy gets its own backend with the structure only: no records, no files | Documentation; first step in the copy is a count check |
+| Accounts | No user accounts are copied; 3–4 demonstration accounts created in the copy | Same |
+| Secrets | Secret values are not copied, so the copy cannot reach Google Sheets or anything live; scheduled jobs are not copied | Same; plus a scan for hard-coded addresses of this project |
+| URLs | The copy starts unpublished, without the custom domain | Same |
+| AI Advisor | The copy's own function and its own AI key | Checked in the copy |
+| Data classes | Institutional and synthetic records in separate tables, joined only when a period is assembled | Tests |
 
-## Regression and re-freeze
+Inside the copy, V3 is a new area beside V2 (own route and folder); V2, University screens and sign-in are left as copied. Blocker to note: I cannot create the remix; you do (Project settings → Remix project), and I confirm isolation there before anything is loaded.
 
-- Run the complete regression (`run-all.sh`) once on the corrected version and freeze it with a new record, archive
-  and checksums. The record states exactly what differs from `d484cb3`, which is kept in Files.
-- Before the production cut-over, run the complete regression again on the exact frozen release, as a release gate.
+**Structure transfer.** The Studio's chat produces a read-only, checksummed structure file (Goals, Actions, active Steps and Tracks, indicator wording and versions, budget lines, priorities, Champion and SPOC text). It contains no accounts, Reporter names, stakeholder lists or narratives. You download it and upload it in the copy's chat; counts and checksum are reconciled before loading.
 
-## Healthcare integration requirements document
+## 4. Data contract and dataset
+One shape, Contract 2, for the demonstration and the future feed. Refinements to the audit's proposal:
+- Publication identity and idempotency key; schema version separate from contract version; named checksum method; completeness counts (items sent must equal counts declared).
+- Data class and provenance on every record and on every derived figure (institutional, synthetic, derived), plus scenario name and generation date.
+- Quarter reporting mode: structured, narrative-only, or illustrative.
+- Each item states its obligation under both models (leaf; Step-and-Track) and whether it has a named Reporter (yes/no, never a name).
+- Budget: an explicit "no line recorded" state, so missing is never an empty list.
+- Indicator: full version list with effective quarters; result state including "no result".
+- Whole payload refused on any failure; replaced versions kept but never shown as current.
 
-One concise document in Files, in two parts.
+Dataset: the institutional layer from the export; the synthetic layer per the audit's scenario (7 storylines, 142-obligation mix, re-issued quarter), with illustrative targets and budget execution only in the synthetic layer.
 
-**Confirmed architecture (your decisions H1–H9)**
-- Stable identifiers for goals, actions, steps and optional tracks; action-level KPIs; versioned KPI definitions.
-- Authorized, immutable, versioned publications; controlled corrections.
-- The Reporting Studio owns authoritative reporting values. Healthcare V3 may calculate approved aggregations,
-  coverage, comparisons and derived indicators from published data, each defined once, never duplicating a Studio formula.
-- KPI semantics: direction, unit, baseline, target period, aggregation rule, missing-data handling.
-- Budget: planned, allocated and utilized where authoritative; anything unsupported is shown as unavailable, never zero.
-- One-way, authenticated, versioned published-period interface with publication identity, schema version, integrity
-  validation, completeness checks, idempotency and atomic acceptance.
-- Existing Healthcare viewer permissions; goal-specific access disabled.
-- Goal 3 pilot preserved until V3 acceptance, then archived without deletion.
-- Deployed database and authorization verification inside the Studio before any real data.
+## 5. Methodology (all provisional until approved; documented in the Guide)
+| Topic | Rule |
+|---|---|
+| Statuses | Seven as reported + Not Reported; one colour each on every tab; Deferred neutral |
+| Submission coverage | Obligations with a submitted structured update ÷ obligations. Default 142 leaf items; parent-Step updates shown beside it (n of 14); 156 view available |
+| Assignment coverage | Obligations with a named Reporter ÷ obligations; never read as "cannot report" |
+| Action SPOC coverage | Actions with a submitted update ÷ 21; never added to the above |
+| Narrative | Migrated narrative counted apart; Q1–Q2 2026 marked narrative-only |
+| Step progress | Per configured source: direct = the Step's own value; Track mean shown beside it as derived, with "n of m" and the possible range when Tracks are silent |
+| Roll-up | Step-balanced: Tracks → Step → Action → Goal, each Step counting once; always with counted/total; flat alternative described in the Guide |
+| SPOC progress | Shown beside the roll-up, never merged |
+| Signals | Reported At Risk, Blocked status, blocker flag and derived attention signals are four separate counts |
+| Budget | Six cases; ratios only on lines holding both values; Action progress beside Action budget |
+| KPI | Three levels, verbatim wording, versions respected in trends; achievement only on synthetic illustrative targets, labelled |
+| Disabled | Expected progress, On/Below Target, weighted completion, risk index, timeliness, carry-forward |
 
-**Requiring Healthcare stakeholder approval**
-- The calculation methodology itself, and the list of analyses V3 is allowed to derive.
-- Per-KPI values of the semantics above; who approves a new KPI definition version.
-- Track structure; whether a step may move between actions.
-- Publishing authority and correction procedure; publication calendar.
-- Authoritative sources for allocated and utilized amounts; fiscal-year definition.
-- Technical owner of the Studio side of the interface and of the shared secret.
-- Evidence and sign-off for the Studio verification (H9); V3 acceptance criteria and the archive decision for the pilot.
+## 6. Tabs
+| Tab | Main visuals | Opens |
+|---|---|---|
+| Executive Snapshot | Six cards; seven-status donut; reported progress by Goal with coverage and a distinct "not reported" mark; what changed; budget by case | Filtered lists |
+| Goals Overview | Seven-Goal comparison table with stacked status bars, coverage, blockers, budget cases | Goal Explorer |
+| Goal Explorer | Goal → Action → Step → Track; Action update; indicators; budget lines; history | Item detail |
+| Quarterly Execution | Four coverage measures by Goal; obligations without an update; narrative-only quarters | Item |
+| Decisions & Blockers | Blockers by six categories and quarters standing; Blocked; At Risk; Deferred; Action challenges | Item |
+| KPI Intelligence | Catalogue by level; readiness; result states; versions; trends within a version | Indicator |
+| Budget Intelligence | Six cases; by Goal, year, Action concentration; execution panel | Lines |
+Persistent data ribbon (source, quarter, version, "Synthetic demonstration data"); filters for quarter, Goal, Action, priority, status, level kept in the address. Desktop and tablet.
 
-It also lists what the present provisional interface lacks against these decisions (tracks, action-level KPIs, KPI
-definition versions, baselines, allocated and utilized amounts, an "unavailable" state, integrity and idempotency
-fields) as requirements for the next interface version. No interface code is changed now.
+## 7. Guide and Advisor
+Guide rewritten in the screens' own words, with approved / provisional / disabled lists and a "Demonstration data" section. Advisor: context assembled on the server in the copy from the assembled period, each value carrying its class; every answer states that results are synthetic; existing grounding rules kept. Screens work without the Advisor if it is unavailable on the day.
 
-## Not done under this plan
+## 8. Roadmap to 17 December
+| Phase | Dates | Scope | Effort | Acceptance | Main risk → mitigation |
+|---|---|---|---|---|---|
+| 0 Approvals, remix, export | 5–6 Dec | Decisions below; copy; structure file | 0.5 d | Isolation checklist passes; counts reconcile | Late export → built against the audit's counts, reconciled on arrival |
+| 1 Contract and dataset | 6–8 Dec | Contract 2, validator, separate stores, scenario generator | 2 d | Invalid payloads refused; every record classed | Scenario inconsistency → generated by rules, checked by tests |
+| 2 Calculations | 8–9 Dec | Section 5 as one tested module | 1 d | Each rule has a test from this plan's wording | Method dispute → provisional labels, one place to change |
+| 3 Core tabs (essential) | 9–12 Dec | Snapshot, Goals, Explorer with Tracks, Quarterly, Blockers, Budget, ribbon, filters | 3.5 d | Every figure opens its records and matches the dataset | Time → Action and priority filters are first to move to desirable |
+| 4 KPI, Guide, Advisor | 12–15 Dec | KPI catalogue and coverage (essential), trends and Advisor (desirable), Guide (essential) | 2 d | No achievement on institutional indicators | Advisor quality → scripted questions rehearsed |
+| 5 Stabilize | 15–16 Dec | Figure-by-figure check, tablet review, rehearsal, fallback screenshots | 1.5 d | Zero failed checks; freeze check here still identical | — |
+After the demonstration: Studio publication step and endpoint, live Contract 2 reader, server-enforced Goal access, H9 verification. Later: structured targets and achievement, deadlines, decision register.
 
-No production deployment, account change, sign-in setting change, SSO activation or real Healthcare data. The
-1 January synchronization remains the checkpoint for Phase 2 production migration. The gateway review and the
-credential deployment arrangements stay with you.
+## 9. Acceptance criteria
+- Functional: seven tabs, drill-down to Track, filters consistent, Guide and Advisor updated.
+- Analytical: every displayed figure reproduced by an independent query on the dataset; missing never shown as zero; disabled methods absent.
+- Security: copy holds no production record, account or secret; restricted visibility; no Reporter names; synthetic label on every screen and Advisor answer.
+- Regression: this project identical to `e813513`; published Hub, University sync, V2 and Studio unchanged.
+
+## 10. Decisions needed from you
+1. Approve the remix as the isolated copy, and create it.
+2. Authorize the one-off structure export from the Studio (contents in section 3).
+3. Extend H1 to indicators at Action, Step and Track level.
+4. Default coverage view: 142 leaf items with parent-Step updates beside it (recommended), or 156.
+5. Step-balanced roll-up as the provisional method (recommended), or flat mean.
+6. Scenario quarters: Q3 and Q4 2026 plus Q1 2027, all marked illustrative, Q4 shown by default (recommended).
+7. Names shown: Champion and SPOC text from the plan only; no stakeholder lists (recommended).
+8. Advisor in the demonstration, sending plan wording to the AI service (recommended yes).
+9. Showing it: published with restricted visibility (recommended) or from the preview.
+
+## 11. Untouched
+Frozen candidate `e813513` and its archives; the published Hub and its domain; University dashboards and synchronization; Healthcare V2 and the Goal 3 pilot records; the Reporting Studio (code, data, accounts); sign-in, SSO, permissions and accounts; the 1 January checkpoint; credential deployment plans.
 
 ## Technical details
-
-- `security/phase1/candidate-credentials/database/04_rollback.sql`: add a guard block that raises when
-  `account_credentials` holds a row with `must_change_password`, or `sessions_valid_after` newer than now minus the
-  token lifetime; keep `has_role` gate and the session-snapshot policy otherwise untouched.
-- `supabase/tests/credentials/setup.sh`: candidate sign-in service started with the require-current-password setting;
-  `cred_test.ts`: test 19 replaced by the four cases above, new case for the setting.
-- Project rule "do not add Healthcare calculations" to the provisional feed is reworded to H3: only approved derived
-  analyses, after the methodology is approved; the feed stays synthetic-only.
-- Deployment checklist and runbook: setting order and partial-rollback rule; reissued in the readiness document.
-- New freeze: `release/FREEZE.md`, `verify-freeze.sh`, archives under `sp-hub-2.0/frozen-candidate-2`.
+- Copy: V3 under `src/healthcare-v3/` and route `/healthcare/v3`; tables `hcv3_structure_*` (institutional) and `hcv3_demo_*` (synthetic) with separate access rules; one backend function assembles and validates a Contract 2 period and the Advisor context; the browser reads only assembled periods.
+- First actions in the copy: row counts on every table (expect 0), `auth.users` count 0, secrets without values, search for this project's backend reference in code and migrations.
+- Calculation module is pure and takes the obligation model as a parameter; tests cover 142/156, partial-Track range, six budget cases, version breaks.
+- Charts reuse the Hub's existing chart components and tokens; no University formula is imported.
