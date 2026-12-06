@@ -111,5 +111,5 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] `/hub` home page with University and Healthcare workspaces; Healthcare workspace with the Dashboard and the Reporting Studio; navigation between Hub, workspace, dashboard and Studio on desktop and phone
 - [x] Single-purpose accounts keep their direct landing; bookmarks and page guard unchanged; targeted tests, browser check, published-files scan, protected-zone check; record in `release/SP-HUB-HOME.md`
 - [ ] Waiting on the owner: authorization to publish (then the mandatory `scripts/healthcare/delivery/run.sh` first) — administrators landing on the Hub home page was confirmed on 6 Dec
-- [ ] Waiting on the owner: a link back to the Hub inside the Reporting Studio (a change in that separate project)
-- [ ] Before deploying the credential safeguards or Phase 2: carry the `/hub` lines into the frozen candidates, regenerate the cut-over copies, full regression, new freeze record
+- [x] Link back from the Reporting Studio: implemented separately by the owner in that project (owner statement of 6 Dec; not verified from here)
+- [ ] MANDATORY GATE (owner decision of 6 Dec 10:39 UTC) before deploying the credential safeguards or the Phase 2 cut-over: carry the `/hub` lines into the frozen candidates, regenerate the cut-over copies, full regression, new freeze record

@@ -27,7 +27,11 @@ allows the Hub to read the Reporting Studio address from `studio-link.ts`.
 - Ids, addresses and the `/hub` address are the Phase 2 gateway's. At the Phase 2 cut-over the gateway replaces this
   page at the same address and these three new files are removed.
 
-## Carry-forward before the frozen candidates are deployed (not done here; the candidates stay frozen)
+## MANDATORY GATE before the credential safeguards deployment and before the Phase 2 cut-over
+
+Owner decision of 6 December 2026 (10:39 UTC): neither deployment may start until `/hub` routing compatibility is
+carried forward as below, the full regression has passed on the exact result and a new freeze record is written.
+The candidates are not modified or deployed by this record.
 
 1. Credential safeguards: `security/phase1/candidate-credentials/src/App.tsx` and `src/pages/AdminPanel.tsx` replace
    the live files and do not contain the `/hub` route or the menu entry. Deployed as they are, the administrator's
@@ -42,3 +46,10 @@ allows the Hub to read the Reporting Studio address from `studio-link.ts`.
 Application tests (all), targeted navigation and access tests, browser check with stand-in accounts and no backend
 (administrator, Healthcare, unit, board, pillar, visitor, phone), published-files scan, protected-zone check.
 Evidence: Files `sp-hub-2.0/hub-home-2026-12-06`.
+
+## Final decisions confirmed by the owner (6 December 2026, 10:39 UTC)
+
+Administrators land on the SP Hub home page; single-purpose users keep their direct dashboard routing; the
+Healthcare workspace gives access to Dashboard V3 and the Reporting Studio; cross-application links open in a new
+window; the Reporting Studio's return navigation was implemented separately in that project. Publication authorized
+on condition that `scripts/healthcare/delivery/run.sh` passes.
