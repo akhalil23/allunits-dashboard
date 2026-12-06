@@ -8,6 +8,9 @@ export type AccessDecision =
 
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(prefix + '/');
 
+/** SP Hub home page: the same address the Phase 2 gateway will take over. It lists pages, it holds no data. */
+export const HUB = '/hub';
+
 /** The landing page of a role, or null when the role has none. */
 export function homeFor(userRole: UserRole): string | null {
   switch (userRole.role) {
@@ -24,6 +27,15 @@ export function homeFor(userRole: UserRole): string | null {
 }
 
 /**
+ * Where a person arrives after signing in. An account with one purpose goes straight to its own page;
+ * the administrator, the only account that reaches both workspaces today, starts at the SP Hub home page.
+ */
+export function landingFor(userRole: UserRole): string | null {
+  const home = homeFor(userRole);
+  return home && userRole.role === 'admin' ? HUB : home;
+}
+
+/**
  * Decides whether a signed-in person may open a page. Deny by default: a page is
  * opened only when the role is recognised, active and explicitly allowed there.
  */
@@ -32,7 +44,9 @@ export function decideAccess(userRole: UserRole | null | undefined, pathname: st
   if (userRole.isActive !== true) return { type: 'signOut' };
   const home = homeFor(userRole);
   if (!home) return userRole.role === 'unit_user' ? { type: 'signOut' } : { type: 'denied' };
-  if (pathname === '/') return { type: 'redirect', to: home };
+  if (pathname === '/') return { type: 'redirect', to: landingFor(userRole) ?? home };
+  // The home page opens for every recognised, active account and offers only what the rules below allow.
+  if (pathname === HUB) return { type: 'allow' };
 
   let allowed = false;
   switch (userRole.role) {

@@ -106,3 +106,10 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] D: published on 6 Dec 2026 from `0f1d58d` after the protected-zone check and `delivery/run.sh` passed; live visitor, public-files, dataset and synchronization checks passed (Files: `sp-hub-2.0/healthcare-v3/publication-2026-12-06`).
 - [ ] Waiting on the owner: signed-in live acceptance (Healthcare executive, administrator, one unit or board account, Reporting Studio click, sign-out/sign-in).
 - [ ] Waiting on the owner (not blocking): link back from the Reporting Studio; Champion spelling corrected in the Studio; confirmation that no shared preview link exists
+
+## SP Hub home page and unified navigation (instructions of 6 Dec 10:15 UTC)
+- [x] `/hub` home page with University and Healthcare workspaces; Healthcare workspace with the Dashboard and the Reporting Studio; navigation between Hub, workspace, dashboard and Studio on desktop and phone
+- [x] Single-purpose accounts keep their direct landing; bookmarks and page guard unchanged; targeted tests, browser check, published-files scan, protected-zone check; record in `release/SP-HUB-HOME.md`
+- [ ] Waiting on the owner: authorization to publish (then the mandatory `scripts/healthcare/delivery/run.sh` first); confirmation of where administrators land
+- [ ] Waiting on the owner: a link back to the Hub inside the Reporting Studio (a change in that separate project)
+- [ ] Before deploying the credential safeguards or Phase 2: carry the `/hub` lines into the frozen candidates, regenerate the cut-over copies, full regression, new freeze record

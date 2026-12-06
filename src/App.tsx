@@ -15,6 +15,7 @@ import PillarChampionsDashboard from "./pages/PillarChampionsDashboard";
 import HealthcareDashboard from "./pages/HealthcareDashboard";
 import HealthcareAnalysisReport from "./pages/HealthcareAnalysisReport";
 import AdminPanel from "./pages/AdminPanel";
+import Hub from "./pages/Hub";
 import LogoutPage from "./pages/Logout";
 import NotFound from "./pages/NotFound";
 import { lazy, Suspense } from "react";
@@ -41,6 +42,12 @@ const App = () => (
               <Route path="/" element={
                 <ProtectedRoute>
                   <></>
+                </ProtectedRoute>
+              } />
+              {/* SP Hub home page: workspace entry points for the signed-in person (navigation only, no data) */}
+              <Route path="/hub" element={
+                <ProtectedRoute>
+                  <Hub />
                 </ProtectedRoute>
               } />
               {/* University executive dashboard */}

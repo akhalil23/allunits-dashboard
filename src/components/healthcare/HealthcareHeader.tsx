@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Stethoscope, BookOpen, Moon, Sun, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +21,13 @@ export default function HealthcareHeader({ title, subtitle, view }: { title: str
           <Stethoscope className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />
         </div>
         <div className="min-w-0">
+          <nav aria-label="You are here" className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground mb-0.5">
+            <Link to="/hub" className="hover:text-foreground hover:underline">SP Hub</Link>
+            <span aria-hidden>›</span>
+            <Link to="/hub?workspace=healthcare" className="hover:text-foreground hover:underline">Healthcare</Link>
+            <span aria-hidden>›</span>
+            <span className="text-foreground/80">Dashboard</span>
+          </nav>
           <h2 className="text-[13px] leading-tight sm:text-lg font-display font-semibold text-foreground line-clamp-2 sm:truncate">{title}</h2>
           {subtitle && <p className="text-[11px] sm:text-xs text-muted-foreground truncate hidden sm:block">{subtitle}</p>}
         </div>

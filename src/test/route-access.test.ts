@@ -30,7 +30,9 @@ describe("page access is allow-listed per role", () => {
     for (const u of ["GSR", "SON", "GC", "StratCom_Alumni"]) expect(open(r("admin"), `/units/${u}`)).toBe(true);
   });
   it("each role lands on its own home page from /", () => {
-    expect(decideAccess(r("admin"), "/")).toEqual({ type: "redirect", to: "/admin" });
+    // Owner decision of 6 Dec 2026: the administrator, who reaches both workspaces, starts at the SP Hub home page.
+    expect(decideAccess(r("admin"), "/")).toEqual({ type: "redirect", to: "/hub" });
+    expect(homeFor(r("admin"))).toBe("/admin");
     expect(decideAccess(r("board_member"), "/")).toEqual({ type: "redirect", to: "/university" });
     expect(decideAccess(r("pillar_champion"), "/")).toEqual({ type: "redirect", to: "/pillars" });
     expect(decideAccess(r("unit_user", "SON"), "/")).toEqual({ type: "redirect", to: "/units/SON" });
@@ -61,5 +63,25 @@ describe("deny by default", () => {
   it("a look-alike address is not treated as an allowed page", () => {
     expect(open(r("board_member"), "/university-admin")).toBe(false);
     expect(open(r("healthcare_viewer"), "/healthcare2")).toBe(false);
+  });
+});
+
+describe("SP Hub home page", () => {
+  const ROLES = ["admin", "university_viewer", "board_member", "pillar_champion", "healthcare_admin", "healthcare_executive", "healthcare_viewer"];
+  it("opens for every recognised, active account", () => {
+    for (const role of ROLES) expect(decideAccess(r(role), "/hub").type).toBe("allow");
+    expect(decideAccess(r("unit_user", "GSR"), "/hub").type).toBe("allow");
+  });
+  it("opens for nobody without a usable role", () => {
+    expect(decideAccess(null, "/hub").type).toBe("denied");
+    expect(decideAccess(r("superuser"), "/hub").type).toBe("denied");
+    expect(decideAccess(r("admin", null, false), "/hub").type).toBe("signOut");
+    expect(decideAccess(r("unit_user", null), "/hub").type).toBe("signOut");
+  });
+  it("opens no other address under or beside it", () => {
+    for (const p of ["/hub/access", "/hub2", "/hubs"]) expect(decideAccess(r("healthcare_viewer"), p)).toEqual({ type: "redirect", to: "/healthcare" });
+  });
+  it("only the administrator starts there; single-purpose accounts keep their direct landing", () => {
+    for (const role of ROLES.filter((x) => x !== "admin")) expect(decideAccess(r(role), "/")).toEqual({ type: "redirect", to: homeFor(r(role)) });
   });
 });

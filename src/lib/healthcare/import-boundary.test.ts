@@ -1,7 +1,8 @@
 /**
  * Healthcare V3 boundary (selective freeze, owner approval of 4 Dec 2026).
  * 1. Healthcare code imports from outside Healthcare only the listed shared parts.
- * 2. Nothing outside Healthcare imports Healthcare code, except the two existing imports.
+ * 2. Nothing outside Healthcare imports Healthcare code, except the listed imports (the route table, and the
+ *    SP Hub home page reading the Reporting Studio address).
  * 3. The V3 data path makes one backend call only: the access-controlled dataset delivery. Only the pilot
  *    reader (data.ts) and the delivery source (delivery/source.ts) may hold a backend client, no other
  *    Healthcare file imports the pilot reader, and no Healthcare file calls any other service.
@@ -47,6 +48,9 @@ const BACKEND_CLIENT = /^src\/integrations\/supabase\/client(\.ts)?$/;
 /** Existing imports of Healthcare code from outside Healthcare (baseline e813513). */
 const ALLOWED_INBOUND: Record<string, RegExp> = {
   'src/App.tsx': /^src\/pages\/HealthcareDashboard(\.tsx)?$/,
+  // SP Hub home page (owner approval of 6 Dec 2026): reads the Reporting Studio address from its one holder.
+  'src/lib/hub-destinations.ts': /^src\/lib\/healthcare\/studio-link(\.ts)?$/,
+  'src/test/hub-destinations.test.ts': /^src\/lib\/healthcare\/studio-link(\.ts)?$/,
 };
 
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|import\.meta\.glob\(\s*\[?\s*)['"`]([^'"`]+)['"`]/g;

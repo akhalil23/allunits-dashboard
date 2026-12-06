@@ -307,6 +307,11 @@ export default function AdminPanel() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64 max-h-[70vh] overflow-y-auto">
+            <DropdownMenuItem onClick={() => navigate('/hub')} className="cursor-pointer">
+              <LayoutDashboard className="w-4 h-4 mr-2 text-primary" />
+              SP Hub home
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuLabel>Executive</DropdownMenuLabel>
             <DropdownMenuItem onClick={() => navigate('/university')} className="cursor-pointer">
               <LayoutDashboard className="w-4 h-4 mr-2 text-primary" />

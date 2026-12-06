@@ -1,0 +1,44 @@
+# SP Hub home page — supplementary release record
+
+Owner approval of 6 December 2026 (10:15 UTC): a central SP Hub home page with University and Healthcare workspace
+entry points, limited to frontend navigation and routing. No database, backend function, sign-in, credential or
+Phase 2 file changed; `security/`, `supabase/` and `src/staging/` are identical to `e813513`. Not published by this
+record: publication needs a separate explicit authorization and the pre-publication run in
+`src/lib/healthcare/AGENTS.md`.
+
+## What changed outside the Healthcare folders (each pinned by checksum in `scripts/healthcare/verify-protected.sh`)
+
+| Path | Change |
+|---|---|
+| `src/lib/route-access.ts` | `/hub` opens for every recognised, active account; `/` sends the administrator to `/hub`; every other landing and every other page rule unchanged |
+| `src/App.tsx` | one route, `/hub`, behind the existing page guard |
+| `src/pages/AdminPanel.tsx` | one menu entry back to the Hub home page |
+| `src/pages/Hub.tsx`, `src/components/hub/HubParts.tsx`, `src/lib/hub-destinations.ts` | new: the page, its presentation (the Phase 2 gateway's look, without its access engine) and its list of destinations |
+| `src/test/route-access.test.ts`, `src/test/hub-destinations.test.ts` | the administrator's landing expectation updated; Hub access and destination tests added |
+
+Inside the Healthcare folders: a Hub entry and breadcrumb in the Healthcare menu and header, and the boundary test
+allows the Hub to read the Reporting Studio address from `studio-link.ts`.
+
+## Rules this page follows
+
+- It lists a page only when the page guard would open it for the account; it holds no data and no rule of its own.
+- The Reporting Studio is an outside address opened in a new window with nothing passed to it. Showing it says
+  nothing about access to the Studio, which keeps its own sign-in and remains directly reachable.
+- Ids, addresses and the `/hub` address are the Phase 2 gateway's. At the Phase 2 cut-over the gateway replaces this
+  page at the same address and these three new files are removed.
+
+## Carry-forward before the frozen candidates are deployed (not done here; the candidates stay frozen)
+
+1. Credential safeguards: `security/phase1/candidate-credentials/src/App.tsx` and `src/pages/AdminPanel.tsx` replace
+   the live files and do not contain the `/hub` route or the menu entry. Deployed as they are, the administrator's
+   landing at `/hub` would show "page not found". Before that deployment the two candidate files take these few
+   lines, followed by the full regression and a new freeze record.
+2. Phase 2: the candidate sends the administrator to the Admin Panel and mounts its own `/hub/*`; `derive_app.py`
+   must drop this page's route when it adds the gateway's, and the cut-over copies are regenerated (already pending
+   since the Healthcare V3 menu changed).
+
+## Checks on 6 December 2026
+
+Application tests (all), targeted navigation and access tests, browser check with stand-in accounts and no backend
+(administrator, Healthcare, unit, board, pillar, visitor, phone), published-files scan, protected-zone check.
+Evidence: Files `sp-hub-2.0/hub-home-2026-12-06`.

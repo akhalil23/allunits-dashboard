@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Target, Compass, CalendarClock, AlertOctagon,
-  DollarSign, ChevronRight, Menu, X, Shield, LogOut, Stethoscope, Gauge, ExternalLink,
+  DollarSign, ChevronRight, Menu, X, Shield, LogOut, Stethoscope, Gauge, ExternalLink, Home,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import lauLogo from '@/assets/lau-logo-white.png';
@@ -46,9 +46,11 @@ export default function HealthcareSidebar({ activeTab, onTabChange }: Props) {
   }, []);
 
   const navItems = [
+    // SP Hub home page: the way back to the workspaces this account may open.
+    { id: 'hub' as const, label: 'SP Hub', icon: Home, hint: 'Back to the SP Hub home page' as string | undefined, active: false, onClick: () => navigate('/hub') },
     ...tabs.map(t => ({ ...t, hint: undefined as string | undefined, active: activeTab === t.id, onClick: () => { onTabChange(t.id); setDrawerOpen(false); } })),
     // Separate application, own sign-in: opened in a new window, nothing is passed to it.
-    { id: 'studio' as const, label: 'Reporting Studio', icon: ExternalLink, hint: REPORTING_STUDIO_NOTE, active: false, onClick: () => { openReportingStudio(); setDrawerOpen(false); } },
+    { id: 'studio' as const, label: 'Reporting Studio ↗', icon: ExternalLink, hint: REPORTING_STUDIO_NOTE, active: false, onClick: () => { openReportingStudio(); setDrawerOpen(false); } },
     ...(isAdmin ? [{
       id: 'admin' as const, label: 'Admin Panel', icon: Shield, hint: undefined as string | undefined,
       active: false, onClick: () => navigate('/admin'),
