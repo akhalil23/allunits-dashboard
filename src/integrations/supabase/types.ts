@@ -510,6 +510,43 @@ export type Database = {
           },
         ]
       }
+      hc_v3_dataset_files: {
+        Row: {
+          byte_length: number
+          content: string
+          data_class: string
+          id: string
+          is_active: boolean
+          kind: string
+          release_label: string
+          sha256: string
+          uploaded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          byte_length: number
+          content: string
+          data_class: string
+          id?: string
+          is_active?: boolean
+          kind: string
+          release_label: string
+          sha256: string
+          uploaded_at?: string
+        }
+        Update: {
+          byte_length?: number
+          content?: string
+          data_class?: string
+          id?: string
+          is_active?: boolean
+          kind?: string
+          release_label?: string
+          sha256?: string
+          uploaded_at?: string
+        }
+        Relationships: []
+      }
       hc_validation_issues: {
         Row: {
           batch_id: string
