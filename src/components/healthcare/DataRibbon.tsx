@@ -16,7 +16,7 @@ export function SyntheticMark({ className = '' }: { className?: string }) {
 /** Shown when an official publication is active. */
 export function OfficialMark({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-sm bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white whitespace-nowrap ${className}`} data-testid="official-mark">
+    <span className={`inline-flex items-center gap-1.5 rounded-sm bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground whitespace-nowrap ${className}`} data-testid="official-mark">
       <ShieldCheck className="w-3 h-3" />Official publication
     </span>
   );

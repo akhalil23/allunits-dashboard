@@ -5,6 +5,7 @@
  */
 import { sha256Hex } from './sha256';
 import { canonicalStringify } from './canonical';
+import { officialFieldProblems } from './official-fields';
 import {
   APPROVED_SCHEMA_VERSIONS, BLOCKER_CATEGORIES, CONTRACT_VERSION, REQUIREMENT_TYPES, STATUSES,
   type BudgetLine, type Completeness, type Indicator, type ItemUpdate, type PeriodEnvelope, type Provenance,
@@ -16,6 +17,9 @@ const isDate = (v: unknown) => isText(v) && !Number.isNaN(Date.parse(v));
 const PERIOD_KEY = /^\d{4}-Q[1-4]$/;
 
 export function validatePeriod(payload: unknown): string[] {
+  try { return validateEnvelope(payload); } catch { return ['envelope structure malformed']; }
+}
+function validateEnvelope(payload: unknown): string[] {
   const out: string[] = [];
   const e = payload as PeriodEnvelope;
   if (!e || typeof e !== 'object') return ['not an object'];
@@ -31,6 +35,15 @@ export function validatePeriod(payload: unknown): string[] {
   if (e.environment && !['production', 'test'].includes(e.environment)) out.push('unknown environment');
   if (official && !e.environment) out.push('environment missing on official publication');
   if (official && e.scenario !== null) out.push('scenario must be null in an official payload');
+  if (official) {
+    out.push(...officialFieldProblems(e));
+    if (e.schemaVersion !== '2.1.0') out.push('official publication requires schema 2.1.0');
+    if (e.publication.id !== `studio:${e.period.key}:v${e.publication.version}`) out.push('official publication identity mismatch');
+    if (e.publication.publishedBy !== 'Reporting Studio Admin') out.push('official publisher must be anonymized');
+    if (e.publication.version === 1 && e.publication.reissueReason !== null) out.push('version 1 cannot carry a correction reason');
+    if (e.period.reportingMode !== 'structured' || e.period.institutionalState !== 'closed') out.push('official period must be closed and structured');
+    if (e.structureAsOf !== e.publication.publishedAt) out.push('structure must be captured at publication');
+  }
 
   const pub = e.publication;
   if (pub.state !== 'published') out.push('period is not published');
@@ -50,7 +63,7 @@ export function validatePeriod(payload: unknown): string[] {
   if (!isDate(e.structureAsOf)) out.push('structure date missing');
   if (!official && e.period.reportingMode === 'illustrative' && (!e.scenario || !isText(e.scenario.name) || !isDate(e.scenario.generatedAt))) out.push('scenario name or generation date missing');
   if (!e.checksum || e.checksum.method !== 'sha-256/json-body') out.push('unknown checksum method');
-  else if (e.checksum.value !== sha256Hex(canonicalStringify(e.body))) out.push('checksum does not match the payload');
+  else if (e.checksum.value !== sha256Hex(official ? canonicalStringify(e.body) : JSON.stringify(e.body))) out.push('checksum does not match the payload');
 
   const ids = new Set<string>();
   const id = (v: unknown, what: string) => { if (!isText(v)) out.push(`${what}: identifier missing`); else if (ids.has(v)) out.push(`duplicate identifier (${what})`); else ids.add(v); };
@@ -139,6 +152,7 @@ export function validatePeriod(payload: unknown): string[] {
         seen.actionUpdates++; const what = `action ${a.code} update`;
         if (narrativeOnly) out.push(`${what}: in a narrative-only quarter`);
         if (!['brief', 'comprehensive'].includes(a.update.format)) out.push(`${what}: unknown format`);
+        if (!isDate(a.update.submittedAt)) out.push(`${what}: submission time missing`);
         if (!(STATUSES as readonly string[]).includes(a.update.status)) out.push(`${what}: status outside the seven`);
         pct(a.update.progressPct, what);
         if (a.update.summary !== undefined && a.update.summary !== null && typeof a.update.summary !== 'string') out.push(`${what}: summary must be text or null`);
@@ -173,6 +187,7 @@ export function validatePeriod(payload: unknown): string[] {
     if (!isText(c.reason)) out.push('priority change without a reason');
     prov(c.prov, 'priority change', official ? 'institutional' : 'synthetic');
   }
+  if (official && seen.itemUpdates + seen.actionUpdates + seen.indicatorResults === 0) out.push('nothing submitted for official publication');
   const d = e.completeness;
   if (!d) out.push('completeness counts missing');
   else for (const k of Object.keys(seen) as (keyof Completeness)[]) if (d[k] !== seen[k]) out.push(`completeness: ${k} declared ${d[k]}, received ${seen[k]}`);

@@ -4,7 +4,7 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import {
   ATTAINMENT_LABEL, BUDGET_CLASS_LABEL, classifyLine, findIndicator, findItem, illustrativeAchievement, indicatorTrend, itemHistory, KPI_STATE_LABEL, kpiState, namedList,
-  quartersStanding, stepLines, stepProgress, trendDelta, type Item, type KpiRow,
+  blockerDurationKnown, quartersStanding, stepLines, stepProgress, trendDelta, type Item, type KpiRow,
 } from '@/lib/healthcare/calc';
 import type { Indicator, Step, Track } from '@/lib/healthcare/contract/types';
 import { ATTAINMENT_COLOR, BUDGET_CLASS_COLOR, fmtPct, fmtUSD, KPI_STATE_COLOR, priorityLabel, quarterShort } from '@/lib/healthcare/status';
@@ -130,8 +130,8 @@ function StepOrTrackDetail({ item, view }: { item: Item; view: HcView }) {
         {u?.blocker && (
           <div className="mt-2 rounded-md border border-red-500/40 bg-red-500/5 px-2.5 py-2 text-xs">
             <div className="font-semibold text-red-500">Blocker flag · {u.blocker.category}{u.blocker.otherLabel ? ` (${u.blocker.otherLabel})` : ''}</div>
-            <div className="text-muted-foreground mt-0.5">Raised in {quarterShort(u.blocker.raisedInPeriod)} · standing {quartersStanding(u.blocker.raisedInPeriod, env.period.key)} quarter(s)</div>
-            <p className="text-foreground mt-1">{u.blocker.details}</p>
+            <div className="text-muted-foreground mt-0.5">{blockerDurationKnown(env) ? <>Raised in {quarterShort(u.blocker.raisedInPeriod)} · standing {quartersStanding(u.blocker.raisedInPeriod, env.period.key)} quarter(s)</> : "First-raised quarter is not recorded; duration is not established."}</div>
+            {env.dataClass !== 'official' && <p className="text-foreground mt-1">{u.blocker.details}</p>}
           </div>
         )}
       </Block>
@@ -165,13 +165,13 @@ function StepOrTrackDetail({ item, view }: { item: Item; view: HcView }) {
                     <td className="py-1.5 pr-2 tabular-nums text-foreground">Y{b.planYear}{b.recordedAt === 'track' && step ? <span className="text-muted-foreground"> · Track</span> : null}</td>
                     <td className="py-1.5 pr-2"><span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ background: BUDGET_CLASS_COLOR[c] }} />{BUDGET_CLASS_LABEL[c]}</span></td>
                     <td className="py-1.5 pr-2 text-right tabular-nums text-foreground">{c === 'fixed_positive' || c === 'genuine_zero' ? fmtUSD(b.amount, false) : c === 'estimated_range' ? `${fmtUSD(b.amountMin)}–${fmtUSD(b.amountMax)}` : '—'}</td>
-                    <td className="py-1.5 pr-2 text-right tabular-nums text-amber-500">{b.execution?.allocated != null ? fmtUSD(b.execution.allocated, false) : '—'}</td>
-                    <td className="py-1.5 text-right tabular-nums text-amber-500">{b.execution?.utilized != null ? fmtUSD(b.execution.utilized, false) : '—'}</td>
+                    <td className="py-1.5 pr-2 text-right tabular-nums text-amber-500">{(b.execution?.allocated ?? b.allocated) != null ? fmtUSD(b.execution?.allocated ?? b.allocated, false) : '—'}</td>
+                    <td className="py-1.5 text-right tabular-nums text-amber-500">{(b.execution?.utilized ?? b.utilized) != null ? fmtUSD(b.execution?.utilized ?? b.utilized, false) : '—'}</td>
                   </tr>
                 ); })}
               </tbody>
             </table>
-            <p className="mt-2 text-[11px] text-muted-foreground">* Allocated and utilized amounts are synthetic illustrative values. The institution has recorded none.</p>
+            <p className="mt-2 text-[11px] text-muted-foreground">{env.dataClass === 'official' ? '* Allocated and utilized amounts as recorded; a missing amount is not zero.' : '* Allocated and utilized amounts are synthetic illustrative values. The institution has recorded none.'}</p>
           </div>
         )}
       </Block>

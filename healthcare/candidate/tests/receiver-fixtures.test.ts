@@ -1,45 +1,37 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, beforeAll, afterAll, vi } from 'vitest';
 import * as fs from 'fs';
 import {
   processPublicationRequest,
   type PublicationStorage,
   type ReceiverConfig,
-  type StorageRecord,
-} from './receiver-logic';
+  
+} from '../lib/receiver-logic';
+import type { PeriodEnvelope } from '../../../src/lib/healthcare/contract/types';
+import { resolve } from 'node:path';
 
 class MemoryPublicationStorage implements PublicationStorage {
-  records = new Map<string, StorageRecord>();
-
-  getByIdempotencyKey(key: string): StorageRecord | null {
-    return this.records.get(key) ?? null;
-  }
-
-  getMaxVersionForPeriod(periodKey: string): number {
-    let max = 0;
-    for (const rec of this.records.values()) {
-      if (rec.periodKey === periodKey && rec.version > max) {
-        max = rec.version;
-      }
-    }
-    return max;
-  }
-
-  savePublication(record: StorageRecord): void {
-    this.records.set(record.idempotencyKey, record);
+  records = new Map<string, PeriodEnvelope>();
+  async accept(env: PeriodEnvelope) {
+    const max = Math.max(0, ...[...this.records.values()].filter(p => p.period.key === env.period.key).map(p => p.publication.version));
+    if (max > env.publication.version) return { status: 'refused', code: 'superseded' };
+    const old = this.records.get(env.publication.idempotencyKey);
+    if (old && old.checksum.value !== env.checksum.value) return { status: 'refused', code: 'key_conflict' };
+    this.records.set(env.publication.idempotencyKey, env);
+    return { status: old ? 'replayed' : 'accepted', idempotencyKey: env.publication.idempotencyKey, checksum: env.checksum.value, version: env.publication.version, activated: false, receivedAt: new Date().toISOString() };
   }
 }
 
 describe('Healthcare Publication Receiver — 13 Authoritative Test Fixtures', () => {
-  const fixturePath = '/mnt/user-uploads/projects/b75a8723-42b6-4a27-874d-3d30117dd677/Healthcare_Publication_Receiver_Fixtures_2026-12-06.json';
+  const fixturePath = resolve(__dirname, 'fixtures/receiver.json');
   const data = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
 
   const config: ReceiverConfig = {
     secret: data.signing.secret,
     environment: data.receiverUnderTest.environment,
-    clock: new Date(data.signing.clock),
-    isActivated: false,
   };
 
+  beforeAll(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(data.signing.clock)); });
+  afterAll(() => vi.useRealTimers());
   const storage = new MemoryPublicationStorage();
 
   data.cases.forEach((c: any, index: number) => {
@@ -76,16 +68,14 @@ describe('Healthcare Publication Receiver — 13 Authoritative Test Fixtures', (
     const prodConfig: ReceiverConfig = {
       secret: data.signing.secret,
       environment: 'production',
-      clock: new Date(data.signing.clock),
-      isActivated: true,
-    };
+      };
 
     // Case 9 is production payload
     const c9 = data.cases[8];
     const res9 = await processPublicationRequest(c9.request.body, c9.request.headers, prodConfig, prodStorage);
     expect(res9.http).toBe(200);
     expect(res9.body.status).toBe('accepted');
-    expect((res9.body as any).activated).toBe(true);
+    expect((res9.body as any).activated).toBe(false);
 
     // Case 1 is test payload -> should be refused with 422 test_publication
     const c1 = data.cases[0];

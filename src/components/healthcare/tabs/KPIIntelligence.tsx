@@ -45,7 +45,7 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
         <Stat figure="kpi-measured" label="Measured this quarter" value={narrative ? 'No result' : String(s.byState.measured)} muted={narrative} color={KPI_STATE_COLOR.measured} sub={<>of {s.total} indicators hold a measured result</>} chip={<BasisChip compact basis={BASIS.kpi} />} onClick={() => set({ ks: 'measured' })} tooltip="Indicators whose result for the quarter is Measured. A count of results, not a judgement of performance." />
         <Stat figure="kpi-no-result" label="No Result" value={String(s.byState.no_result)} color="#94A3B8" sub="No result recorded for the quarter (not the same as Not Measured)" chip={<BasisChip compact basis={BASIS.kpi} />} onClick={() => set({ ks: 'no_result' })} tooltip="Not Measured and Not Applicable are answers given by the reporter. No Result means nothing was recorded." />
         <Stat figure="kpi-institutional-targets" label="Institutional targets on record" value={s.withInstitutionalTarget ? String(s.withInstitutionalTarget) : 'None'} muted={!s.withInstitutionalTarget} sub="Structured target fields are empty in the approved baseline, so institutional attainment is not calculated" chip={<ClassChip kind="institutional" />} tooltip="Attainment needs a validated target. None is recorded, so none is stated." />
-        <Stat figure="kpi-illustrative-met" label="Illustrative targets met" value={`${ach.met} of ${ach.targets}`} color={ATTAINMENT_COLOR.met} sub={<><span data-figure="kpi-illustrative-partial">{ach.partial}</span> partially met · <span data-figure="kpi-illustrative-not-met">{ach.notMet}</span> not met · <span data-figure="kpi-illustrative-no-value">{ach.noMeasuredValue}</span> without a measured value. Invented for the demonstration.</>} chip={<BasisChip compact basis={BASIS.achievement} />} tooltip="Targets attached to a few indicators by the demonstration scenario, to show what attainment would look like. They are not institutional." />
+        <Stat figure="kpi-illustrative-met" label={env.dataClass === 'official' ? 'Institutional attainment' : 'Illustrative targets met'} value={env.dataClass === 'official' ? 'Disabled' : `${ach.met} of ${ach.targets}`} muted={env.dataClass === 'official'} color={ATTAINMENT_COLOR.met} sub={<><span data-figure="kpi-illustrative-partial">{ach.partial}</span> partially met · <span data-figure="kpi-illustrative-not-met">{ach.notMet}</span> not met · <span data-figure="kpi-illustrative-no-value">{ach.noMeasuredValue}</span> without a measured value. Invented for the demonstration.</>} chip={<BasisChip compact basis={BASIS.achievement} />} tooltip="Targets attached to a few indicators by the demonstration scenario, to show what attainment would look like. They are not institutional." />
         <Stat figure="kpi-redefined" label="Redefined indicators" value={String(s.redefined)} color="#A78BFA" sub="Hold more than one definition version; results are compared only inside a version" chip={<ClassChip kind="institutional" />} tooltip="When an indicator is redefined, earlier results stay tied to the earlier wording." />
       </section>
 
@@ -105,7 +105,7 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Section title={`Illustrative attainment (${targets.length} indicators)`} subtitle="A preview of attainment using targets invented for the demonstration. The marker is the illustrative target; the bar is the measured value." right={<BasisChip basis={BASIS.achievement} />}>
+        {env.dataClass !== 'official' && <Section title={`Illustrative attainment (${targets.length} indicators)`} subtitle="A preview of attainment using targets invented for the demonstration. The marker is the illustrative target; the bar is the measured value." right={<BasisChip basis={BASIS.achievement} />}>
           <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">Not institutional. These targets do not exist in the plan and must not be quoted as performance.</div>
           {targets.length ? (
             <div className="space-y-1">
@@ -123,7 +123,7 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
               ); })}
             </div>
           ) : <EmptyNote>No illustrative target falls inside this view.</EmptyNote>}
-        </Section>
+        </Section>}
 
         <Section title={`Redefined indicators (${redefined.length})`} subtitle="Results are shown by quarter; a change is stated only when both quarters were measured under the same version." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
           {redefined.length ? (

@@ -36,7 +36,7 @@ export default function FilterBar({ view }: { view: HcView }) {
           {periods.map((p) => {
             const on = p.period.key === env.period.key; const narrative = p.period.reportingMode === 'narrative-only';
             return (
-              <button key={p.period.key} type="button" onClick={() => set({ q: p.period.key })} aria-pressed={on} title={narrative ? 'Narrative-only quarter: no structured reporting' : 'Illustrative quarter'}
+              <button key={p.period.key} type="button" onClick={() => set({ q: p.period.key })} aria-pressed={on} title={narrative ? 'Narrative-only quarter: no structured reporting' : p.dataClass === 'official' ? 'Official publication' : 'Illustrative quarter'}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium tabular-nums transition-colors ${on ? 'bg-emerald-600 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'} ${narrative && !on ? 'italic opacity-70' : ''}`}>
                 {p.period.label}
               </button>

@@ -146,6 +146,7 @@ export const progressIn = (env: PeriodEnvelope, scope: Scope = {}): Rollup => ro
 
 // ── Signals: four separate counts ────────────────────────────────────────────────
 const PERIOD_INDEX = (k: string) => { const [y, q] = k.split('-Q').map(Number); return y * 4 + q; };
+export const blockerDurationKnown = (env: PeriodEnvelope) => env.dataClass !== 'official';
 export const quartersStanding = (raisedIn: string, now: string) => PERIOD_INDEX(now) - PERIOD_INDEX(raisedIn) + 1;
 export interface Attention { item: Item; reasons: string[] }
 export interface Signals { reportedAtRisk: number; blockedStatus: number; blockerFlags: number; attention: Attention[] }
@@ -157,7 +158,7 @@ export function signals(env: PeriodEnvelope, previous: PeriodEnvelope | null, sc
   const attention: Attention[] = [];
   for (const i of obs) {
     const reasons: string[] = []; const p = before?.get(i.id);
-    if (i.update?.blocker && quartersStanding(i.update.blocker.raisedInPeriod, env.period.key) >= 2) reasons.push(`Blocker standing ${quartersStanding(i.update.blocker.raisedInPeriod, env.period.key)} quarters`);
+    if (blockerDurationKnown(env) && i.update?.blocker && quartersStanding(i.update.blocker.raisedInPeriod, env.period.key) >= 2) reasons.push(`Blocker standing ${quartersStanding(i.update.blocker.raisedInPeriod, env.period.key)} quarters`);
     if (p && !i.update && !p.update) reasons.push('No update for two consecutive quarters');
     if (p && p.update && worse(i.status) && !worse(p.status)) reasons.push(`Moved from ${p.status} to ${i.status}`);
     if (reasons.length) attention.push({ item: i, reasons });
@@ -358,6 +359,7 @@ export function periodSeries(periods: PeriodEnvelope[], scope: Scope = {}, model
 
 /** Blockers by category and by the number of quarters they have stood (1, 2, 3 or more). */
 export function blockerAging(env: PeriodEnvelope, scope: Scope = {}, model: ObligationModel = DEFAULT_MODEL): { category: BlockerCategory; standing: [number, number, number]; total: number }[] {
+  if (!blockerDurationKnown(env)) return [];
   return blockersByCategory(env, scope, model).map(({ category, items }) => {
     const standing: [number, number, number] = [0, 0, 0];
     for (const i of items) standing[Math.min(3, Math.max(1, quartersStanding(i.update!.blocker!.raisedInPeriod, env.period.key))) - 1]++;
@@ -410,11 +412,11 @@ export function namedList(key: string, env: PeriodEnvelope, previous: PeriodEnve
   const sc = withoutStatus(scope); const obs = obligations(env, sc, model);
   const [kind, ...rest] = key.split(':'); const arg = rest.join(':');
   const out = (title: string, note: string, items: Item[], reasons: Record<string, string> = {}): NamedList => ({ title, note, items, reasons });
-  const blockerNote = (i: Item) => `${i.update!.blocker!.category} · standing ${quartersStanding(i.update!.blocker!.raisedInPeriod, env.period.key)} quarter(s)`;
+  const blockerNote = (i: Item) => { const b = i.update?.blocker; return !b ? '' : blockerDurationKnown(env) ? `${b.category} · standing ${quartersStanding(b.raisedInPeriod, env.period.key)} quarter(s)` : `${b.category} · first-raised quarter not recorded`; };
   if (kind === 'status' && ([...STATUSES, NOT_REPORTED] as string[]).includes(arg)) return out(`Obligations: ${arg}`, arg === NOT_REPORTED ? 'No submitted update this quarter. Not a status.' : 'As reported in the submitted update.', obs.filter((i) => i.status === arg));
   if (kind === 'blockers') { const items = obs.filter((i) => i.update?.blocker); return out('Obligations with a blocker flag', 'A blocker flag is recorded on the update, whatever the reported status.', items, Object.fromEntries(items.map((i) => [i.id, blockerNote(i)]))); }
   if (kind === 'blocker') { const items = obs.filter((i) => i.update?.blocker?.category === arg); return out(`Blockers: ${arg}`, 'Blocker category as recorded on the update.', items, Object.fromEntries(items.map((i) => [i.id, blockerNote(i)]))); }
-  if (kind === 'attention') { const a = signals(env, previous, sc, model).attention; return out('Derived attention signals', 'Derived from the records: a blocker standing two quarters or more, no update for two consecutive quarters, or a move to At Risk or Blocked.', a.map((x) => x.item), Object.fromEntries(a.map((x) => [x.item.id, x.reasons.join(' · ')]))); }
+  if (kind === 'attention') { const a = signals(env, previous, sc, model).attention; return out('Derived attention signals', blockerDurationKnown(env) ? 'Derived from the records: a blocker standing two quarters or more, no update for two consecutive quarters, or a move to At Risk or Blocked.' : 'Derived from consecutive publications: missing updates or a move to At Risk or Blocked. Blocker duration is not recorded.', a.map((x) => x.item), Object.fromEntries(a.map((x) => [x.item.id, x.reasons.join(' · ')]))); }
   if (kind === 'unreported') return out('Obligations without a submitted update', 'No structured update was submitted for the quarter.', obs.filter((i) => !i.update));
   if (kind === 'parents-unreported') return out('Parent Steps without a submitted update', 'Steps with Tracks. Shown beside the obligation figure, never inside it.', allItems(env).filter((i) => i.kind === 'step' && i.hasTracks && !i.update && inScope(i, { ...sc, level: undefined })));
   if (kind === 'no-reporter') return out('Obligations without a named Reporter', 'Assignment only. It does not mean the obligation cannot report.', obs.filter((i) => i.assignment.primary === false));

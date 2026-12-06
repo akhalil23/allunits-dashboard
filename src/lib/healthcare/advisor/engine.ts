@@ -61,6 +61,7 @@ export function suggestedQuestions(view: AdvisorView): string[] {
 export function answer(question: string, view: AdvisorView): AdvisorAnswer {
   const env = view.env;
   if (!env) return { topic: 'unavailable', text: `**${ADVISOR_LABEL}**\n\nThe demonstration dataset is not loaded, so there is nothing to answer from.` };
+  if (env.dataClass === 'official') return { topic: 'official_unavailable', text: 'The local demonstration Advisor is disabled for official publications. No official data is sent to an AI service.' };
   const q = question.toLowerCase().trim();
   const { scope, text: scopeText } = scopeFrom(q, env, view.scope); const model = view.model;
   const head = header(env, scopeText);

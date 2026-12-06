@@ -102,7 +102,7 @@ export default function QuarterlyExecution({ view }: { view: HcView }) {
         </Section>
       </div>
 
-      <Section title="Publications" subtitle="Every accepted publication of each quarter. A re-issued quarter keeps its replaced version on record; screens only ever read the version in force." right={<ClassChip kind="synthetic" />}>
+      <Section title="Publications" subtitle={env.dataClass === 'official' ? 'Latest accepted official version per quarter. Earlier versions remain securely preserved; administrators can inspect delivery receipts.' : 'Every accepted demonstration publication; screens read the version in force.'} right={<ClassChip kind="synthetic" />}>
         <div className="overflow-x-auto">
           <table className="w-full text-xs min-w-[640px]">
             <thead><tr className="text-[10px] uppercase tracking-wide text-muted-foreground text-left"><th className="py-1.5 pr-3 font-medium">Quarter</th><th className="py-1.5 pr-3 font-medium">Version</th><th className="py-1.5 pr-3 font-medium">State</th><th className="py-1.5 pr-3 font-medium">Reporting</th><th className="py-1.5 pr-3 font-medium">Published</th><th className="py-1.5 font-medium">Re-issue reason</th></tr></thead>
@@ -112,7 +112,7 @@ export default function QuarterlyExecution({ view }: { view: HcView }) {
                   <td className="py-1.5 pr-3 font-medium text-foreground">{p.period.label}</td>
                   <td className="py-1.5 pr-3 tabular-nums">v{p.publication.version}</td>
                   <td className="py-1.5 pr-3">{inForce ? <span className="text-emerald-600 dark:text-emerald-400 font-medium">In force</span> : <span className="text-muted-foreground italic">Replaced</span>}</td>
-                  <td className="py-1.5 pr-3 text-muted-foreground">{p.period.reportingMode === 'narrative-only' ? 'Narrative only' : 'Illustrative'}</td>
+                  <td className="py-1.5 pr-3 text-muted-foreground">{p.dataClass === 'official' ? 'Official structured' : p.period.reportingMode === 'narrative-only' ? 'Narrative only' : 'Illustrative'}</td>
                   <td className="py-1.5 pr-3 tabular-nums text-muted-foreground">{day(p.publication.publishedAt)}</td>
                   <td className="py-1.5 text-muted-foreground">{p.publication.reissueReason ?? '—'}</td>
                 </tr>

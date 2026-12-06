@@ -1,7 +1,7 @@
 /** Healthcare V3 — Decisions & Blockers: four separate counts, blockers by category and age, and the records behind them. */
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import { MessageSquareWarning } from 'lucide-react';
-import { actionsIn, BASIS, blockerAging, blockerMatrix, namedList, periodSeries, signals } from '@/lib/healthcare/calc';
+import { actionsIn, BASIS, blockerDurationKnown, blockerAging, blockerMatrix, namedList, periodSeries, signals } from '@/lib/healthcare/calc';
 import { BLOCKER_CATEGORIES } from '@/lib/healthcare/contract/types';
 import { STATUS_COLOR } from '@/lib/healthcare/status';
 import { BasisChip, ClassChip, EmptyNote, ItemTable, Jump, NarrativeOnlyNote, Section, Stat, StatusPill } from '../parts';
@@ -14,6 +14,7 @@ const SHORT: Record<string, string> = { 'Budget / Funding': 'Budget', 'Staffing 
 export default function DecisionBlockersBoard({ view }: { view: HcView }) {
   const { env, previous, periods, agg, model, set } = view;
   if (!env) return null;
+  const durationKnown = blockerDurationKnown(env);
   const sg = signals(env, previous, agg, model);
   const aging = blockerAging(env, agg, model);
   const agingData = BLOCKER_CATEGORIES.map((c) => { const a = aging.find((x) => x.category === c); return { category: c, short: SHORT[c], q1: a?.standing[0] ?? 0, q2: a?.standing[1] ?? 0, q3: a?.standing[2] ?? 0, total: a?.total ?? 0 }; });
@@ -30,13 +31,13 @@ export default function DecisionBlockersBoard({ view }: { view: HcView }) {
         <Stat figure="b-at-risk" label="Reported At Risk" value={String(sg.reportedAtRisk)} color={STATUS_COLOR['At Risk']} sub="A judgement stated in the update" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'status:At Risk' })} tooltip="Obligations whose submitted update states At Risk." />
         <Stat figure="b-blocked" label="Blocked status" value={String(sg.blockedStatus)} color={STATUS_COLOR.Blocked} sub="Obligations reported as Blocked" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'status:Blocked' })} tooltip="Obligations whose submitted update states Blocked." />
         <Stat figure="b-flags" label="Blocker flags" value={String(sg.blockerFlags)} color="#F87171" sub="Updates carrying a recorded blocker" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'blockers' })} tooltip="A blocker with a category, recorded on the update. It may sit on an update that is not Blocked." />
-        <Stat figure="b-attention" label="Derived attention signals" value={String(sg.attention.length)} color="#A78BFA" sub="Computed from the records" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'attention' })} tooltip="A blocker standing two quarters or more, no update for two consecutive quarters, or a move to At Risk or Blocked since the previous quarter." />
+        <Stat figure="b-attention" label="Derived attention signals" value={String(sg.attention.length)} color="#A78BFA" sub="Computed from the records" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'attention' })} tooltip={durationKnown ? 'A blocker standing two quarters or more, missing updates, or a move to At Risk or Blocked.' : 'Missing updates in consecutive publications, or a move to At Risk or Blocked. Blocker duration is not recorded.'} />
       </section>
       <p className="-mt-2 text-[11px] text-muted-foreground">These are four separate counts. One obligation can appear in several of them, so they are never added together and no composite risk score is calculated.</p>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Section className="lg:col-span-3" title="Blockers by category and age" subtitle="Blocker flags by the six categories, split by how many quarters each has stood. Select a bar to open its records." right={<BasisChip basis={BASIS.signals} />}>
-          {sg.blockerFlags ? (
+        <Section className="lg:col-span-3" title={durationKnown ? 'Blockers by category and age' : 'Blockers by category'} subtitle={durationKnown ? 'Blocker flags by the six categories, split by how many quarters each has stood.' : 'First-raised quarters are not recorded; blocker duration is not established.'} right={<BasisChip basis={BASIS.signals} />}>
+          {!durationKnown ? <div className="space-y-2">{blockerMatrix(env, agg, model).length > 0 && BLOCKER_CATEGORIES.map(c => <Jump key={c} onClick={() => set({ list: `blocker:${c}` })}>{c}</Jump>)}</div> : sg.blockerFlags ? (
             <>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -93,7 +94,7 @@ export default function DecisionBlockersBoard({ view }: { view: HcView }) {
           <div className="mt-1 flex flex-wrap gap-x-4 text-[11px] text-muted-foreground"><span className="inline-flex items-center gap-1.5"><span className="w-3 h-0.5" style={{ background: STATUS_COLOR['At Risk'] }} />Reported At Risk</span><span className="inline-flex items-center gap-1.5"><span className="w-3 h-0.5" style={{ background: STATUS_COLOR.Blocked }} />Blocked status</span><span className="inline-flex items-center gap-1.5"><span className="w-3 border-t-2 border-dashed border-red-400" />Blocker flags</span></div>
         </Section>
 
-        <Section className="lg:col-span-2" title={`Challenges raised by Action SPOCs (${challenges.length})`} subtitle="From comprehensive Action updates. The wording is synthetic demonstration text." right={<ClassChip kind="synthetic" />}>
+        <Section className="lg:col-span-2" title={durationKnown ? `Challenges raised by Action SPOCs (${challenges.length})` : 'Confidential challenges withheld'} subtitle={durationKnown ? 'From comprehensive Action updates. The wording is synthetic demonstration text.' : 'Only authorized Action summaries are published, in the Goal Explorer.'} right={<ClassChip kind="synthetic" />}>
           {challenges.length ? (
             <div className="space-y-2">
               {challenges.map(({ goal, action }) => (

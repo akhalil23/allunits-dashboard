@@ -1,3 +1,4 @@
+import { selectPeriod } from '@/lib/healthcare/contract/period-selection';
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DEFAULT_MODEL, withoutStatus, type ObligationModel, type Scope } from '@/lib/healthcare/calc';
@@ -33,7 +34,7 @@ export interface HcView {
 /** Tab, quarter, filters and the open detail are kept in the address, so a view can be reloaded or shared. */
 export function useHcView(): HcView {
   const [params, setParams] = useSearchParams();
-  const { periods } = useHealthcareData();
+  const { periods, mode } = useHealthcareData();
 
   const set = useCallback((patch: Record<string, string | number | null | undefined>) => {
     setParams((prev) => {
@@ -48,9 +49,7 @@ export function useHcView(): HcView {
     const tabParam = params.get('tab') as HCTabId | null;
     const tab = tabParam && HC_TABS.includes(tabParam) ? tabParam : 'snapshot';
     const wanted = params.get('q');
-    const index = Math.max(0, periods.findIndex((p) => p.period.key === wanted) >= 0 ? periods.findIndex((p) => p.period.key === wanted)
-      : periods.findIndex((p) => p.period.key === DEFAULT_PERIOD_KEY) >= 0 ? periods.findIndex((p) => p.period.key === DEFAULT_PERIOD_KEY) : periods.length - 1);
-    const env = periods[index] ?? null;
+    const { env, previous } = selectPeriod(periods, wanted, mode === 'official', DEFAULT_PERIOD_KEY);
     const scope: Scope = {};
     const goal = Number(params.get('goal'));
     if (env && env.body.goals.some((g) => g.code === goal)) scope.goal = goal;
@@ -63,6 +62,6 @@ export function useHcView(): HcView {
     const level = params.get('level');
     if (level === 'step' || level === 'track') scope.level = level;
     const model: ObligationModel = params.get('model') === '156' ? 'step-and-track' : DEFAULT_MODEL;
-    return { tab, env, previous: index > 0 ? periods[index - 1] : null, periods, scope, agg: withoutStatus(scope), model, item: params.get('item'), list: params.get('list'), activeFilters: Object.keys(scope).length, get: (k: string) => params.get(k), set, clearFilters };
-  }, [params, periods, set, clearFilters]);
+    return { tab, env, previous, periods, scope, agg: withoutStatus(scope), model, item: params.get('item'), list: params.get('list'), activeFilters: Object.keys(scope).length, get: (k: string) => params.get(k), set, clearFilters };
+  }, [params, periods, mode, set, clearFilters]);
 }

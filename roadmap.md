@@ -117,9 +117,11 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 ## Healthcare automated data integration (owner authorization of 6 Dec 2026, 10:57 UTC; nothing deployed)
 - [x] Proposal approved as the direction: signed publication from the Reporting Studio, immutable versioned quarters, Hub receives only
 - [x] Studio handover and 13 signed test fixtures received (handover 2026-12-06, Contract V2 schema 2.1.0)
-- [ ] Contract V2 schema 2.1.0 updates: environment marker, ActionUpdate.summary, canonical JSON ordering, preserve demonstration compatibility
-- [ ] Unapplied backend candidates under `healthcare/candidate/`: database candidate (publication storage, receipts, versioning, activation flag) and receiver edge function (Standard Webhooks HMAC-SHA256 raw bytes, timestamp, environment, idempotency, atomic transaction)
-- [ ] Execute all 13 test fixtures against the isolated test stack with the test clock and secret (100% pass required)
-- [ ] Dashboard presentation updates: official publication labels, Action summaries, corrected/re-issued markers, "Not published" state for quarters lacking official publications, activation gate
-- [ ] Isolated verification: access matrix, compatibility, bundle scan, browser checks, verify demonstration mode remains active and intact
-- [ ] Separate authorization needed for: Hub database change, receiver deployment, shared signing secret, first official publication, retiring the demonstration
+- [x] Contract V2 schema 2.1.0 updates: environment marker, ActionUpdate.summary, canonical JSON ordering, preserve demonstration compatibility
+- [x] Unapplied backend candidates under `healthcare/candidate/`: database candidate (publication storage, receipts, versioning, activation flag) and receiver edge function (Standard Webhooks HMAC-SHA256 raw bytes, timestamp, environment, idempotency, atomic transaction)
+- [x] Execute all 13 test fixtures against the isolated test stack with the test clock and secret (100% pass required)
+- [x] Dashboard presentation updates: official publication labels, Action summaries, corrected/re-issued markers, "Not published" state for quarters lacking official publications, activation gate
+- [x] Isolated verification: access matrix, compatibility, bundle scan, browser checks, demonstration compatibility verified; published address HTTP 200 (no live signed-in acceptance claimed)
+- [ ] Production actions held for explicit approval: Hub SQL, receiver deployment/token-verification exception, production secret/Studio connection, frontend publication, first official activation and demonstration deactivation
+
+- [ ] Coordinated Studio-to-Hub deployment and first real delivery: waits on explicit production authorizations and Studio-side activation; final full regression and `/hub` compatibility gate before release.

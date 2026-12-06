@@ -99,7 +99,7 @@ export default function BudgetIntelligence({ view }: { view: HcView }) {
         </Section>
       </div>
 
-      <Section title="Budget execution (illustrative)" subtitle="Allocated and utilized amounts do not exist in the institutional record. The figures below are synthetic, attached to a few Year 1 lines, to show how execution would read. Ratios use only the lines holding both values." right={<BasisChip basis={BASIS.budgetExecution} />}>
+      <Section title={env.dataClass === 'official' ? 'Budget execution' : 'Budget execution (illustrative)'} subtitle={env.dataClass === 'official' ? 'Only recorded allocated and utilized amounts. Ratios use only lines holding both values; missing is not zero.' : 'Synthetic execution amounts on selected lines; ratios use only lines holding both values.'} right={<BasisChip basis={BASIS.budgetExecution} />}>
         {hasExec ? (
           <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
             <div className="xl:col-span-2 grid grid-cols-1 md:grid-cols-3 xl:grid-cols-1 gap-4 content-start">
@@ -126,7 +126,7 @@ export default function BudgetIntelligence({ view }: { view: HcView }) {
                   ); })}
                 </tbody>
               </table>
-              <p className="mt-2 text-[11px] text-muted-foreground">* Synthetic illustrative amounts. “n/a”: nothing allocated, so no ratio is formed.</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">{env.dataClass === 'official' ? '* Recorded amounts. Missing allocation forms no ratio.' : '* Synthetic illustrative amounts. “n/a”: nothing allocated, so no ratio is formed.'}</p>
             </div>
           </div>
         ) : <EmptyNote>No allocated or utilized amount is attached to a line in this view, so no execution ratio is formed.</EmptyNote>}

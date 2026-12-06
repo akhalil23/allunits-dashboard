@@ -104,7 +104,7 @@ export default function ExecutiveSnapshot({ view }: { view: HcView }) {
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><span className="w-3 h-0.5 bg-emerald-500" />Reported progress (Step-balanced)</span>
             <span className="inline-flex items-center gap-1.5"><span className="w-3 h-0.5 bg-blue-500" />Submission coverage</span>
-            <span>All quarters shown are illustrative; Q1–Q2 2026 are narrative-only.</span>
+            <span>{env.dataClass === 'official' ? 'Latest accepted official version for each published quarter.' : 'All quarters shown are illustrative; Q1–Q2 2026 are narrative-only.'}</span>
           </div>
         </Section>
 

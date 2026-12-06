@@ -1,8 +1,10 @@
--- Rollback for healthcare/candidate/database/02_hc_official_publications.sql.
--- CANDIDATE, NOT APPLIED.
--- Removes the official publications receiver tables, policies and function cleanly.
-
-DROP FUNCTION IF EXISTS public.hc_receive_official_publication(text, text, integer, text, text, timestamptz, text, text, jsonb, text);
-DROP TABLE IF EXISTS public.hc_publication_receipts CASCADE;
-DROP TABLE IF EXISTS public.hc_official_publications CASCADE;
-DROP TABLE IF EXISTS public.hc_integration_settings CASCADE;
+-- UNAPPLIED pre-use rollback only. After acceptance, retain history and disable the reader or correct forward.
+BEGIN;
+DO $$ BEGIN IF EXISTS (SELECT 1 FROM public.hc_official_publications) THEN RAISE EXCEPTION 'Publications exist; correct forward, never delete history'; END IF; END $$;
+DROP FUNCTION public.hc_receive_official_publication(jsonb,text);
+DROP FUNCTION public.hc_set_official_mode(boolean,text,text,text);
+DROP TABLE public.hc_publication_receipts;
+DROP TABLE public.hc_official_publications;
+DROP TABLE public.hc_integration_settings;
+DROP FUNCTION public.hc_publication_immutable();
+COMMIT;

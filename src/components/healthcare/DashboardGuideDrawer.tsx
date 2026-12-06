@@ -43,6 +43,7 @@ const Method = ({ name, basis, children }: { name: string; basis: Basis; childre
 export const GUIDE_DISABLED = ['Expected progress', 'On Target / Below Target', 'Weighted completion', 'Composite risk score or index', 'Timeliness and overdue figures', 'Carry-forward of an earlier quarter\'s value', 'Attainment of institutional indicators'];
 
 export default function DashboardGuideDrawer({ open, onOpenChange, env = null, expanded = false }: Props) {
+  const official = env?.dataClass === 'official';
   return (
     <Expanded.Provider value={expanded}>
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -60,6 +61,12 @@ export default function DashboardGuideDrawer({ open, onOpenChange, env = null, e
             <p><b className="text-foreground">Who reports what:</b> a Step or Track is updated by its Reporter each quarter; an Action is updated separately by its SPOC. Each Goal has a Champion. Only the Champion and SPOC text is shown; Reporter names, stakeholder lists and narrative text never are.</p>
           </Section>
 
+          {official ? <Section title="2. Official publications" defaultOpen>
+            <p>Closed quarters are reviewed and published by the Reporting Studio administrator. Each accepted Contract 2.1.0 version carries its own plan structure, results, checksum and provenance.</p>
+            <p>Corrections create new immutable versions. Failed transfers retain the last accepted version. An unpublished quarter has no official figures; synthetic results are never substituted.</p>
+            <p>Official activation is separate from acceptance and requires owner authorization. The demonstration edition is preserved securely, not mixed with official results.</p>
+            <p>Only authorized Action summaries are published. Confidential blocker descriptions, Reporter identities and other withheld fields are excluded. First-raised blocker quarters are not recorded, so duration is not established.</p>
+          </Section> : (
           <Section title="2. Demonstration data: institutional, synthetic, derived" defaultOpen>
             <p>This version runs on an <b className="text-foreground">offline demonstration dataset</b>. Nothing is read from, or written to, a live system. Three classes of information are kept apart on every record and every figure:</p>
             <div className="space-y-1.5">
@@ -70,6 +77,7 @@ export default function DashboardGuideDrawer({ open, onOpenChange, env = null, e
             <p><b className="text-foreground">Quarters:</b> Q1 and Q2 2026 are <i>narrative-only</i>: they hold migrated narrative and no structured report, so their figures read “Not reported”. Q3 2026, Q4 2026 (opened by default) and Q1 2027 are illustrative scenario quarters. Q3 2026 was re-issued: version 2 is in force and version 1 is kept on record as replaced.</p>
             <p>The amber “Synthetic demonstration data” ribbon stays on every tab, drill-down, this Guide and every Advisor answer.</p>
           </Section>
+)}
 
           <Section title="3. Finding your way: tabs, filters, drill-downs">
             <p><b className="text-foreground">Seven tabs:</b> Executive Snapshot, Goals Overview, Goal Explorer, Quarterly Execution, Decisions &amp; Blockers, KPI Intelligence, Budget Intelligence.</p>
@@ -111,7 +119,7 @@ export default function DashboardGuideDrawer({ open, onOpenChange, env = null, e
           <Section title="7. Signals: four separate counts">
             <Method name="Signals" basis={BASIS.signals}>
               <p><b className="text-foreground">Reported At Risk</b>: the update states At Risk. <b className="text-foreground">Blocked status</b>: the update states Blocked. <b className="text-foreground">Blocker flag</b>: a blocker with one of six categories is recorded on the update, whatever its status.</p>
-              <p><b className="text-foreground">Derived attention signals</b>: a blocker standing two quarters or more; no update for two consecutive quarters; a move to At Risk or Blocked since the previous quarter. Each lists its reason.</p>
+              <p><b className="text-foreground">Derived attention signals</b>: {official ? "missing updates or moves to At Risk or Blocked across consecutive publications. Blocker duration is not used." : "a blocker standing two quarters or more; missing updates or moves to At Risk or Blocked across consecutive quarters."}</p>
               <p>One obligation can appear in several counts. No composite risk score is calculated.</p>
             </Method>
           </Section>
@@ -142,7 +150,7 @@ export default function DashboardGuideDrawer({ open, onOpenChange, env = null, e
           </Section>
 
           <Section title="11. The Advisor">
-            <p>The Advisor in this version is a <b className="text-foreground">local demonstration alternative</b>, not an AI model. It recognises a fixed set of topics, reads its answers from the same calculations as the screens for the quarter and filters in view, and calls no external service.</p>
+            <p>{official && <b className="text-foreground">The demonstration Advisor is disabled for official publications. </b>}The Advisor in this version is a <b className="text-foreground">local demonstration alternative</b>, not an AI model. It recognises a fixed set of topics, reads its answers from the same calculations as the screens for the quarter and filters in view, and calls no external service.</p>
             <p>It does not explain causes, judge performance, forecast or recommend, and it does not calculate disabled methods. Every answer carries the synthetic-data label. The live AI Advisor is deferred until the production data path is approved.</p>
           </Section>
         </div>

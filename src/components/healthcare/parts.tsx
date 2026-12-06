@@ -1,4 +1,5 @@
 /** Shared Healthcare V3 presentation parts. One wording and one colour per status everywhere. */
+import { useHealthcareData } from '@/lib/healthcare/HealthcareDataProvider';
 import type { ReactNode } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +18,8 @@ const CLASS_LABEL: Record<DataClass, string> = { institutional: 'Institutional',
 
 /** Data class of a record or figure. For a derived figure, `from` says which layers it is built on. */
 export function ClassChip({ kind, from, className = '', compact }: { kind: DataClass; from?: readonly DataClass[]; className?: string; compact?: boolean }) {
+  const { mode } = useHealthcareData();
+  if (mode === 'official') { kind = kind === 'synthetic' ? 'institutional' : kind; from = from ? [...new Set(from.map(f => f === 'synthetic' ? 'institutional' as const : f))] : from; }
   const full = kind === 'derived' && from?.length ? `Derived · ${from.map((f) => CLASS_LABEL[f].toLowerCase()).join(' + ')}` : CLASS_LABEL[kind];
   const text = compact && kind === 'derived' && from && from.length > 1 ? 'Derived · incl. synthetic' : full;
   const tone = kind === 'derived' && from?.includes('synthetic') ? CLASS_STYLE.synthetic : CLASS_STYLE[kind];

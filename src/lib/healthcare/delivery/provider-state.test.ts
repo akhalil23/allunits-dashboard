@@ -19,13 +19,13 @@ describe('Healthcare V3 screen state from a delivery', () => {
     expect(contextForDelivery({ state: 'refused', problems: ['p'] })).toMatchObject({ state: 'refused', problems: ['p'], periods: [] });
   });
   it('refuses delivered content that fails the dataset validation', () => {
-    expect(contextForDelivery({ state: 'ready', structure: { wrong: true }, layer: {}, release: 'r', checksums: {} as never }).state).toBe('refused');
+    expect(contextForDelivery({ state: 'ready', mode: 'demonstration', structure: { wrong: true }, layer: {}, release: 'r', checksums: {} as never }).state).toBe('refused');
   });
   const rowsFrom = (dir: string) => {
     const row = (kind: string, data_class: string, name: string) => { const content = readFileSync(resolve(dir, name), 'utf8'); return { kind, data_class, release_label: 'r', content, sha256: sha256Hex(content) }; };
     return [row('institutional_structure', 'institutional', 'institutional-structure.json'), row('synthetic_scenario', 'synthetic', 'synthetic-scenario.json')];
   };
-  const clientOf = (rows: unknown[]): DatasetClient => ({ from: () => ({ select: () => ({ eq: async () => ({ data: rows, error: null }) }) }) });
+  const clientOf = (rows: unknown[]): DatasetClient => ({ from: (table) => ({ select: () => ({ eq: async () => ({ data: table === 'hc_integration_settings' ? [{ key: 'official_mode_active', value: 'false' }] : rows, error: null }) }) }) });
   it.skipIf(!present)('the validated files themselves are refused: they carry fields stakeholders may not receive', async () => {
     const served = contextForDelivery(await readDeliveredDataset(clientOf(rowsFrom(DIR))));
     expect(served.state).toBe('refused'); expect(served.problems.join(' ')).toContain('not authorized for delivery');

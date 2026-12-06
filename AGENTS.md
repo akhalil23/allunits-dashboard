@@ -40,3 +40,5 @@
 - Healthcare development (open zone: `src/components/healthcare/`, `src/lib/healthcare/`, `src/pages/HealthcareDashboard.tsx`, `src/hooks/use-healthcare-advisor.ts`, new Healthcare tests) happens only in a development draft, never on main, upgrading V2 in place (no parallel dashboard or route). Why: main is the release line for credential safeguards and Phase 2, and the site is public.
 - SP Hub home page (`/hub`) rules: `src/components/hub/AGENTS.md`. Why: folder-specific.
 - Folder rules: staging preview in `src/staging/AGENTS.md`; Healthcare V3 (candidates, acceptance, data files, roll-ups) in `src/lib/healthcare/AGENTS.md`. Why: folder-specific.
+
+- Receiver rules: `healthcare/candidate/AGENTS.md` (isolation).

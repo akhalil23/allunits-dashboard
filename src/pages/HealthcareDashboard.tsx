@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { DatabaseZap, Loader2, ShieldAlert } from 'lucide-react';
 import HealthcareSidebar from '@/components/healthcare/HealthcareSidebar';
 import HealthcareHeader from '@/components/healthcare/HealthcareHeader';
@@ -31,7 +32,7 @@ const UNAVAILABLE: Record<Exclude<HcDataState, 'ready'>, { title: string; text: 
   not_loaded:  { title: 'Healthcare dataset not loaded', text: 'The dataset files are not present in this copy, so no figure is shown and nothing is invented in their place.' },
 };
 
-function Unavailable({ state, problems }: { state: Exclude<HcDataState, 'ready'>; problems: string[] }) {
+function Unavailable({ state, problems, mode }: { state: Exclude<HcDataState, 'ready'>; problems: string[]; mode: string }) {
   const refused = state === 'refused';
   const Icon = state === 'loading' ? Loader2 : refused ? ShieldAlert : DatabaseZap;
   return (
@@ -40,7 +41,6 @@ function Unavailable({ state, problems }: { state: Exclude<HcDataState, 'ready'>
       <h3 className="mt-3 text-lg font-semibold text-foreground">{UNAVAILABLE[state].title}</h3>
       <p className="mt-2 text-sm text-muted-foreground">{UNAVAILABLE[state].text}</p>
       {refused && <ul className="mt-3 text-left text-xs text-muted-foreground list-disc pl-5 space-y-1">{problems.slice(0, 8).map((p) => <li key={p}>{p}</li>)}{problems.length > 8 && <li>and {problems.length - 8} more</li>}</ul>}
-      {state !== 'loading' && <div className="mt-4"><SyntheticMark /></div>}
     </div>
   );
 }
@@ -59,7 +59,7 @@ function NotPublished({ quarter }: { quarter: string }) {
 
 function HealthcareBody() {
   const view = useHcView();
-  const { state, problems, source } = useHealthcareData();
+  const { state, problems, source, mode } = useHealthcareData();
   const { tab, env } = view;
   return (
     <div className="flex h-screen bg-background" style={{ overflow: 'clip' }}>
@@ -69,9 +69,9 @@ function HealthcareBody() {
         {state === 'ready' && env && <DataRibbon env={env} />}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 md:p-6" data-testid="hc-main">
           {state !== 'ready' ? (
-            <Unavailable state={state} problems={problems} />
+            <Unavailable state={state} problems={problems} mode={mode} />
           ) : !env ? (
-            <NotPublished quarter={view.get('q') || 'this quarter'} />
+            <><div className="flex flex-wrap gap-2">{view.periods.map(p => <Button key={p.period.key} variant="outline" size="sm" onClick={() => view.set({ q: p.period.key })}>{p.period.label}</Button>)}</div><NotPublished quarter={view.get('q') || 'this quarter'} /></>
           ) : (
             <>
               <FilterBar view={view} />
@@ -82,7 +82,7 @@ function HealthcareBody() {
               {tab === 'blockers'  && <DecisionBlockersBoard view={view} />}
               {tab === 'kpi'       && <KPIIntelligence view={view} />}
               {tab === 'budget'    && <BudgetIntelligence view={view} />}
-              <footer className="mt-6 pb-2 text-center text-[10px] text-muted-foreground">Healthcare Dashboard V3 · {source === 'server' ? 'stakeholder testing' : 'development preview'} · all methods provisional until approved · reported results are synthetic</footer>
+              <footer className="mt-6 pb-2 text-center text-[10px] text-muted-foreground">Healthcare Dashboard V3 · {source === 'server' ? 'stakeholder testing' : 'development preview'} · all methods provisional until approved · {mode === 'official' ? 'official Reporting Studio publications' : 'reported results are synthetic'}</footer>
               <ListSheet view={view} />
               <ItemDetailSheet view={view} />
             </>

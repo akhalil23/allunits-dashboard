@@ -145,7 +145,7 @@ export default function GoalExplorer({ view }: { view: HcView }) {
           <div className="grid grid-cols-3 gap-2 text-center">
             {[['At Risk', s.reportedAtRisk], ['Blocked', s.blockedStatus], ['Blocker flags', s.blockerFlags]].map(([l, n]) => <div key={l as string} className="rounded-md border border-border/50 py-1.5"><div className="text-lg font-semibold tabular-nums text-foreground leading-none">{n}</div><div className="text-[9px] uppercase tracking-wide text-muted-foreground mt-1">{l}</div></div>)}
           </div>
-          <div className="flex items-center justify-between gap-3"><div><div className="text-[10px] uppercase tracking-wide text-muted-foreground">Reported progress by quarter</div><div className="text-[10px] text-muted-foreground mt-0.5">{series[0]?.label} to {series[series.length - 1]?.label}; gaps are narrative-only quarters</div></div><Spark values={series.map((p) => p.progress.mean)} width={110} height={36} /></div>
+          <div className="flex items-center justify-between gap-3"><div><div className="text-[10px] uppercase tracking-wide text-muted-foreground">Reported progress by quarter</div><div className="text-[10px] text-muted-foreground mt-0.5">{series[0]?.label} to {series[series.length - 1]?.label}; {env.dataClass === 'official' ? 'only accepted published quarters are shown' : 'gaps are narrative-only quarters'}</div></div><Spark values={series.map((p) => p.progress.mean)} width={110} height={36} /></div>
         </div>
       </Section>
 

@@ -1,3 +1,5 @@
+import PublicationStatus from './PublicationStatus';
+import { useUserRole } from '@/hooks/use-user-role';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Stethoscope, BookOpen, Moon, Sun, Sparkles } from 'lucide-react';
@@ -16,6 +18,7 @@ export default function HealthcareHeader({ title, subtitle, view }: { title: str
   const [assistantOpen, setAssistantOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const { mode } = useHealthcareData();
+  const { data: access } = useUserRole();
   return (
     <header className="border-b border-border bg-card/40 backdrop-blur pl-14 pr-3 py-3 md:px-6 md:py-4 flex items-center justify-between gap-2 shrink-0">
       <div className="flex items-center gap-2 md:gap-3 min-w-0">
@@ -35,6 +38,7 @@ export default function HealthcareHeader({ title, subtitle, view }: { title: str
         </div>
       </div>
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {access?.isActive && access.role === 'admin' && <PublicationStatus />}
         <Button
           size="sm"
           onClick={() => setAssistantOpen(true)}

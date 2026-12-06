@@ -8,7 +8,7 @@ const file = (kind: string, data_class: string, body: unknown, over: Record<stri
 };
 const S = file('institutional_structure', 'institutional', { goals: [1] });
 const L = file('synthetic_scenario', 'synthetic', { scenario: 'x' });
-const client = (data: unknown, error: { message: string } | null = null, seen: string[] = [], settingsData: unknown = []): DatasetClient => ({
+const client = (data: unknown, error: { message: string } | null = null, seen: string[] = [], settingsData: unknown = [{ key: 'official_mode_active', value: 'false' }]): DatasetClient => ({
   from: (t) => ({
     select: (c) => ({
       eq: async (col, v) => {

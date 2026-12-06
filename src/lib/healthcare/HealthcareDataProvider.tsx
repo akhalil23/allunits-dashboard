@@ -58,12 +58,12 @@ export function contextForDelivery(r: Delivered): Ctx {
 
 export function HealthcareDataProvider({ children, load = loadDeliveredDataset }: { children: ReactNode; load?: () => Promise<Delivered> }) {
   const local = useMemo(() => demoDataset(), []);
-  const useLocal = local.state !== 'not_loaded';
+  const useLocal = load === loadDeliveredDataset && local.state !== 'not_loaded';
   const [delivered, setDelivered] = useState<Ctx>({ ...EMPTY, state: 'loading', source: 'server', isLoading: true });
   useEffect(() => {
     if (useLocal) return;
     let live = true;
-    load().then((r) => { if (live) setDelivered(contextForDelivery(r)); });
+    load().then((r) => { if (live) setDelivered(contextForDelivery(r)); }).catch(() => { if (live) setDelivered({ ...EMPTY, state: 'unavailable', source: 'server' }); });
     return () => { live = false; };
   }, [useLocal, load]);
   const value = useMemo<Ctx>(() => (useLocal ? contextFor(local, 'local') : delivered), [useLocal, local, delivered]);

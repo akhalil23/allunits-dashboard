@@ -34,7 +34,7 @@ interface SettingRow { key: string; value: string }
 export interface DatasetClient {
   from(table: string): {
     select(columns: string): {
-      eq(column: string, value: boolean | string): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+      eq(column: string, value: boolean | string): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
     };
   };
 }
@@ -48,33 +48,33 @@ export type Delivered =
   | { state: 'error'; message: string };
 
 export async function readDeliveredDataset(client: DatasetClient): Promise<Delivered> {
-  // Check if official mode is activated (graceful fallback if table does not exist)
   try {
-    const { data: sData } = await client.from(INTEGRATION_SETTINGS_TABLE).select('key, value').eq('key', 'official_mode_active');
-    const isOfficialActive = Array.isArray(sData) && sData.length > 0 && (sData[0] as SettingRow).value === 'true';
-    if (isOfficialActive) {
-      const { data: pubData, error: pubErr } = await client.from(OFFICIAL_PUBLICATIONS_TABLE).select('period_key, version, checksum, published_at, published_by, reissue_reason, payload').eq('is_current', true);
-      if (pubErr) return { state: 'error', message: pubErr.message };
-      const pubs = Array.isArray(pubData) ? (pubData as PubRow[]) : [];
-      if (pubs.length === 0) return { state: 'unavailable' };
-
-      const officialPeriods: PeriodEnvelope[] = [];
-      const problems: string[] = [];
-      for (const p of pubs) {
-        const env = p.payload;
-        const valProbs = validatePeriod(env);
-        if (valProbs.length) { problems.push(`${p.period_key}: ${valProbs.join('; ')}`); continue; }
-        const extra = unauthorizedFields(env);
-        if (extra.length) { problems.push(`${p.period_key} carries withheld fields: ${extra.join(', ')}`); continue; }
-        officialPeriods.push(env);
+    const { data, error } = await client.from(INTEGRATION_SETTINGS_TABLE).select('key, value').eq('key', 'official_mode_active');
+    // Only an explicitly absent pre-integration table allows the legacy reader. Network/permission failures never switch classes.
+    if (error && !['42P01', 'PGRST205'].includes(error.code ?? '')) return { state: 'error', message: error.message };
+    if (!error) {
+      if (!Array.isArray(data) || data.length === 0) return { state: 'unavailable' };
+      if (data.length !== 1 || !['true','false'].includes((data[0] as SettingRow).value)) return { state: 'refused', problems: ['invalid official activation state'] };
+      if ((data[0] as SettingRow).value === 'true') {
+        const { data: pubData, error: pubErr } = await client.from(OFFICIAL_PUBLICATIONS_TABLE).select('period_key, version, checksum, published_at, reissue_reason, payload').eq('is_current', true);
+        if (pubErr) return { state: 'error', message: pubErr.message };
+        if (!Array.isArray(pubData)) return { state: 'refused', problems: ['official publication response malformed'] };
+        const periods: PeriodEnvelope[] = []; const problems: string[] = []; const checksums: Record<string,string> = {};
+        for (const p of pubData as PubRow[]) {
+          const env = p.payload;
+          problems.push(...validatePeriod(env));
+          if (env?.dataClass !== 'official' || env?.source !== 'reporting-studio' || env?.environment !== 'production') problems.push('non-production data in official delivery');
+          if (p.period_key !== env?.period?.key || p.version !== env?.publication?.version || p.checksum !== env?.checksum?.value) problems.push('official metadata mismatch');
+          if (env && unauthorizedFields(env).length) problems.push('official delivery contains withheld fields');
+          if (periods.some(x => x.period.key === p.period_key)) problems.push('duplicate current publication');
+          if (env) { periods.push(env); checksums[p.period_key] = p.checksum; }
+        }
+        if (problems.length) return { state: 'refused', problems };
+        periods.sort((a,b) => a.period.key.localeCompare(b.period.key));
+        return { state: 'ready', mode: 'official', periods, release: 'official-reporting', checksums };
       }
-      if (problems.length) return { state: 'refused', problems };
-      officialPeriods.sort((a, b) => a.period.key.localeCompare(b.period.key));
-      return { state: 'ready', mode: 'official', periods: officialPeriods, release: 'official-reporting', checksums: {} };
     }
-  } catch {
-    // If integration settings check fails or table not present, proceed to standard demonstration delivery
-  }
+  } catch (e) { return { state: 'error', message: e instanceof Error ? e.message : 'Dataset unavailable' }; }
 
   let rows: Row[];
   try {
