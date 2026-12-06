@@ -102,6 +102,7 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Draft updated with main's one notes-only commit (`7f87daf`, 6 Dec 2026): every draft change re-applied; only `roadmap.md` needed a hand merge; protected-zone check passes afterwards
 - [x] C: accepted on 6 Dec 2026; migration 0004 applied once (history checksum equals the recorded file); live structure 23→24 tables, 48→49 rules, nothing else changed; `verify-recorded-table.sql` passed on the live table.
 - [x] B: the two checksummed stakeholder delivery files loaded on 6 Dec 2026 (label `healthcare-v3-2026-12-05`), both active, stored checksums equal Files; visitors refused. Record in Files (`sp-hub-2.0/healthcare-v3/production-load-2026-12-06`).
-- [ ] Waiting on the owner before D: decision to pin `src/integrations/supabase/types.ts` (platform-generated description of the new table, 37 added lines, sha256 `64dad90f…`) as an authorized exception; until then `verify-protected.sh` fails.
-- [ ] D: publish and perform live acceptance checks only after successful B verification and separate explicit approval.
+- [x] Generated table description pinned as an owner-approved exception (6 Dec 2026, 08:26 UTC) and recorded in the acceptance record.
+- [x] D: published on 6 Dec 2026 from `0f1d58d` after the protected-zone check and `delivery/run.sh` passed; live visitor, public-files, dataset and synchronization checks passed (Files: `sp-hub-2.0/healthcare-v3/publication-2026-12-06`).
+- [ ] Waiting on the owner: signed-in live acceptance (Healthcare executive, administrator, one unit or board account, Reporting Studio click, sign-out/sign-in).
 - [ ] Waiting on the owner (not blocking): link back from the Reporting Studio; Champion spelling corrected in the Studio; confirmation that no shared preview link exists
