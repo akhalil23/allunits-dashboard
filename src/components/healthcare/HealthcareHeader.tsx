@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTheme } from '@/hooks/use-theme';
+import { useHealthcareData } from '@/lib/healthcare/HealthcareDataProvider';
 import DashboardGuideDrawer from './DashboardGuideDrawer';
 import HealthcareAssistant from './HealthcareAssistant';
 import type { HcView } from './use-hc-view';
@@ -14,6 +15,7 @@ export default function HealthcareHeader({ title, subtitle, view }: { title: str
   const [guideOpen, setGuideOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { mode } = useHealthcareData();
   return (
     <header className="border-b border-border bg-card/40 backdrop-blur pl-14 pr-3 py-3 md:px-6 md:py-4 flex items-center justify-between gap-2 shrink-0">
       <div className="flex items-center gap-2 md:gap-3 min-w-0">
@@ -51,7 +53,7 @@ export default function HealthcareHeader({ title, subtitle, view }: { title: str
           <span className="hidden sm:inline">Dashboard Guide</span>
         </Button>
         <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300 bg-emerald-500/5 hidden lg:inline-flex">
-          V3 · Demonstration
+          {mode === 'official' ? 'V3 · Official' : 'V3 · Demonstration'}
         </Badge>
 
         <Tooltip>

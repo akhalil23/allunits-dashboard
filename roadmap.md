@@ -116,6 +116,10 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 
 ## Healthcare automated data integration (owner authorization of 6 Dec 2026, 10:57 UTC; nothing deployed)
 - [x] Proposal approved as the direction: signed publication from the Reporting Studio, immutable versioned quarters, Hub receives only
-- [ ] Waiting on the owner: run the Reporting Studio work package in that project (it cannot be changed from here); Hub reference for it is in Files (`sp-hub-2.0/healthcare-integration-2026-12-06`)
-- [ ] After the Studio's technical handover arrives: Hub receiver, database candidate, reader and labels in a development draft, as unapplied candidates; extend `scripts/healthcare/delivery/run.sh`
+- [x] Studio handover and 13 signed test fixtures received (handover 2026-12-06, Contract V2 schema 2.1.0)
+- [ ] Contract V2 schema 2.1.0 updates: environment marker, ActionUpdate.summary, canonical JSON ordering, preserve demonstration compatibility
+- [ ] Unapplied backend candidates under `healthcare/candidate/`: database candidate (publication storage, receipts, versioning, activation flag) and receiver edge function (Standard Webhooks HMAC-SHA256 raw bytes, timestamp, environment, idempotency, atomic transaction)
+- [ ] Execute all 13 test fixtures against the isolated test stack with the test clock and secret (100% pass required)
+- [ ] Dashboard presentation updates: official publication labels, Action summaries, corrected/re-issued markers, "Not published" state for quarters lacking official publications, activation gate
+- [ ] Isolated verification: access matrix, compatibility, bundle scan, browser checks, verify demonstration mode remains active and intact
 - [ ] Separate authorization needed for: Hub database change, receiver deployment, shared signing secret, first official publication, retiring the demonstration

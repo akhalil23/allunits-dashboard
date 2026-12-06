@@ -45,6 +45,18 @@ function Unavailable({ state, problems }: { state: Exclude<HcDataState, 'ready'>
   );
 }
 
+function NotPublished({ quarter }: { quarter: string }) {
+  return (
+    <div className="mx-auto mt-10 max-w-xl rounded-xl border border-dashed border-border bg-card/60 p-8 text-center" data-testid="hc-quarter-not-published">
+      <DatabaseZap className="mx-auto h-9 w-9 text-muted-foreground" />
+      <h3 className="mt-3 text-lg font-semibold text-foreground">Quarter Not Published</h3>
+      <p className="mt-2 text-sm text-muted-foreground">
+        No official publication has been received for {quarter}. Strategic reporting figures appear only once an authorized publication is received from the Reporting Studio.
+      </p>
+    </div>
+  );
+}
+
 function HealthcareBody() {
   const view = useHcView();
   const { state, problems, source } = useHealthcareData();
@@ -56,7 +68,11 @@ function HealthcareBody() {
         <HealthcareHeader title={TITLES[tab].title} subtitle={TITLES[tab].subtitle} view={view} />
         {state === 'ready' && env && <DataRibbon env={env} />}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 md:p-6" data-testid="hc-main">
-          {state !== 'ready' || !env ? <Unavailable state={state === 'ready' ? 'not_loaded' : state} problems={problems} /> : (
+          {state !== 'ready' ? (
+            <Unavailable state={state} problems={problems} />
+          ) : !env ? (
+            <NotPublished quarter={view.get('q') || 'this quarter'} />
+          ) : (
             <>
               <FilterBar view={view} />
               {tab === 'snapshot'  && <ExecutiveSnapshot view={view} />}

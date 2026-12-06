@@ -83,13 +83,19 @@ function ActionCard({ goal, action, view, open, onToggle }: { goal: Goal; action
         <div className="border-t border-border/60 p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="space-y-3">
             <div className="rounded-lg border border-border/60 bg-background/40 p-3">
-              <div className="flex items-center justify-between mb-1.5"><h4 className="text-xs font-semibold uppercase tracking-wide text-foreground flex items-center gap-1.5"><FileText className="w-3.5 h-3.5" />Action update</h4><ClassChip kind="synthetic" /></div>
+              <div className="flex items-center justify-between mb-1.5"><h4 className="text-xs font-semibold uppercase tracking-wide text-foreground flex items-center gap-1.5"><FileText className="w-3.5 h-3.5" />Action update</h4><ClassChip kind={u?.prov.dataClass ?? 'synthetic'} /></div>
               {u ? (
                 <>
                   <Kv k="Format">{u.format === 'comprehensive' ? 'Comprehensive' : 'Brief'}</Kv>
                   <Kv k="Reported status"><StatusPill status={u.status} /></Kv>
                   <Kv k="SPOC-reported progress">{fmtPct(u.progressPct)}</Kv>
                   <Kv k="Step roll-up (separate figure)">{fmtPct(r.mean, 0)} · {r.counted} of {r.total} Steps</Kv>
+                  {u.summary && (
+                    <div className="mt-2 rounded-md border border-emerald-500/40 bg-emerald-500/5 px-2.5 py-2 text-[11px] text-foreground leading-relaxed">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-300 mb-0.5">Authorized Summary</div>
+                      <p>{u.summary}</p>
+                    </div>
+                  )}
                   {u.challenges && <p className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-2 py-1.5 text-[11px] text-foreground">{u.challenges}</p>}
                 </>
               ) : <p className="text-xs text-muted-foreground">No Action update was submitted for this quarter.</p>}

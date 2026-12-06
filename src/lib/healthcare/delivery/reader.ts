@@ -1,11 +1,17 @@
 /**
  * Healthcare V3 dataset delivery: reads the two validated dataset files from the access-controlled table
  * `hc_v3_dataset_files` with the signed-in person's own session. The database decides who may read; this
- * reader only refuses anything that is not the complete, unaltered pair of files. Nothing is stored in the browser.
+ * reader only refuses anything that is not the complete, unaltered pair of files. It also supports reading
+ * server-received official publications when official mode is enabled. Nothing is stored in the browser.
  */
 import { sha256Hex } from '../contract/sha256';
+import type { PeriodEnvelope } from '../contract/types';
+import { validatePeriod } from '../contract/validate';
 
 export const DATASET_TABLE = 'hc_v3_dataset_files';
+export const OFFICIAL_PUBLICATIONS_TABLE = 'hc_official_publications';
+export const INTEGRATION_SETTINGS_TABLE = 'hc_integration_settings';
+
 /** Fields of the validated dataset that no screen shows and stakeholders are not authorized to receive (owner decision of 5 Dec 2026). */
 export const WITHHELD_FIELDS = ['originalText', 'originalWording', 'origin'] as const;
 /** Paths of withheld fields that still carry a value. A delivery holding any is refused, not hidden. */
@@ -21,19 +27,55 @@ type Kind = (typeof KINDS)[number];
 const CLASS_OF: Record<Kind, string> = { institutional_structure: 'institutional', synthetic_scenario: 'synthetic' };
 
 interface Row { kind: string; data_class: string; release_label: string; content: string; sha256: string }
+interface PubRow { period_key: string; version: number; checksum: string; published_at: string; published_by: string; reissue_reason: string | null; payload: PeriodEnvelope }
+interface SettingRow { key: string; value: string }
+
 /** The one query this reader makes; satisfied by the application's backend client. */
 export interface DatasetClient {
-  from(table: string): { select(columns: string): { eq(column: string, value: boolean): PromiseLike<{ data: unknown; error: { message: string } | null }> } };
+  from(table: string): {
+    select(columns: string): {
+      eq(column: string, value: boolean | string): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+    };
+  };
 }
 
 export type Delivered =
-  | { state: 'ready'; structure: unknown; layer: unknown; release: string; checksums: Record<Kind, string> }
+  | { state: 'ready'; mode: 'demonstration'; structure: unknown; layer: unknown; release: string; checksums: Record<Kind, string> }
+  | { state: 'ready'; mode: 'official'; periods: PeriodEnvelope[]; release: string; checksums: Record<string, string> }
   /** No file for this account: not authorized, or nothing published. The two cases are deliberately not told apart. */
   | { state: 'unavailable' }
   | { state: 'refused'; problems: string[] }
   | { state: 'error'; message: string };
 
 export async function readDeliveredDataset(client: DatasetClient): Promise<Delivered> {
+  // Check if official mode is activated (graceful fallback if table does not exist)
+  try {
+    const { data: sData } = await client.from(INTEGRATION_SETTINGS_TABLE).select('key, value').eq('key', 'official_mode_active');
+    const isOfficialActive = Array.isArray(sData) && sData.length > 0 && (sData[0] as SettingRow).value === 'true';
+    if (isOfficialActive) {
+      const { data: pubData, error: pubErr } = await client.from(OFFICIAL_PUBLICATIONS_TABLE).select('period_key, version, checksum, published_at, published_by, reissue_reason, payload').eq('is_current', true);
+      if (pubErr) return { state: 'error', message: pubErr.message };
+      const pubs = Array.isArray(pubData) ? (pubData as PubRow[]) : [];
+      if (pubs.length === 0) return { state: 'unavailable' };
+
+      const officialPeriods: PeriodEnvelope[] = [];
+      const problems: string[] = [];
+      for (const p of pubs) {
+        const env = p.payload;
+        const valProbs = validatePeriod(env);
+        if (valProbs.length) { problems.push(`${p.period_key}: ${valProbs.join('; ')}`); continue; }
+        const extra = unauthorizedFields(env);
+        if (extra.length) { problems.push(`${p.period_key} carries withheld fields: ${extra.join(', ')}`); continue; }
+        officialPeriods.push(env);
+      }
+      if (problems.length) return { state: 'refused', problems };
+      officialPeriods.sort((a, b) => a.period.key.localeCompare(b.period.key));
+      return { state: 'ready', mode: 'official', periods: officialPeriods, release: 'official-reporting', checksums: {} };
+    }
+  } catch {
+    // If integration settings check fails or table not present, proceed to standard demonstration delivery
+  }
+
   let rows: Row[];
   try {
     const { data, error } = await client.from(DATASET_TABLE).select('kind, data_class, release_label, content, sha256').eq('is_active', true);
@@ -61,5 +103,5 @@ export async function readDeliveredDataset(client: DatasetClient): Promise<Deliv
   const extra = new Set(KINDS.flatMap((k) => unauthorizedFields(parsed[k]).map((p) => p.split('.').pop())));
   if (extra.size) problems.push(`fields not authorized for delivery are present: ${[...extra].join(', ')}`);
   if (problems.length) return { state: 'refused', problems };
-  return { state: 'ready', structure: parsed.institutional_structure, layer: parsed.synthetic_scenario, release: rows[0].release_label, checksums };
+  return { state: 'ready', mode: 'demonstration', structure: parsed.institutional_structure, layer: parsed.synthetic_scenario, release: rows[0].release_label, checksums };
 }

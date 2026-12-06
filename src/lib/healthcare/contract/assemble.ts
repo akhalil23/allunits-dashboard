@@ -5,6 +5,7 @@
 import type { InstBudgetLine, InstIndicator, InstitutionalStructure, InstStep, InstTrack } from '../demo/institutional/load';
 import type { SyntheticLayer, SyntheticPublication } from '../demo/synthetic/types';
 import { sha256Hex } from './sha256';
+import { canonicalStringify } from './canonical';
 import {
   CONTRACT_VERSION, SCHEMA_VERSION,
   type Assignment, type BudgetLine, type Completeness, type Goal, type Indicator, type ItemUpdate, type PeriodEnvelope,
@@ -14,7 +15,7 @@ import { validatePeriod } from './validate';
 
 const INST: Provenance = { dataClass: 'institutional', source: 'Strategic plan structure — approved Q3 2026 baseline (authorized export)' };
 
-export function bodyChecksum(body: PeriodEnvelope['body']): string { return sha256Hex(JSON.stringify(body)); }
+export function bodyChecksum(body: PeriodEnvelope['body']): string { return sha256Hex(canonicalStringify(body)); }
 
 function assemblePeriod(structure: InstitutionalStructure, periodKey: string, layer: SyntheticLayer | null, pub: SyntheticPublication | null, problems: string[]): PeriodEnvelope | null {
   const p = structure.periods.find((x) => x.key === periodKey);
@@ -103,7 +104,7 @@ function assemblePeriod(structure: InstitutionalStructure, periodKey: string, la
   };
   const version = pub?.version ?? 1;
   return {
-    contractVersion: CONTRACT_VERSION, schemaVersion: SCHEMA_VERSION, source: 'synthetic', dataClass: 'demonstration',
+    contractVersion: CONTRACT_VERSION, schemaVersion: SCHEMA_VERSION, source: 'synthetic', dataClass: 'demonstration', environment: 'test',
     publication: {
       id: `demo:${periodKey}:v${version}`, idempotencyKey: `${periodKey}#v${version}`, version, state: 'published',
       publishedAt: pub?.publishedAt ?? structure.structureAsOf, publishedBy: pub?.publishedBy ?? 'Demonstration assembler',

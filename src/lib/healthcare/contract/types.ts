@@ -49,6 +49,8 @@ export interface ActionUpdate {
   status: Status;
   /** Progress as reported by the Action SPOC; shown beside the roll-up, never merged. */
   progressPct: number | null;
+  /** Authorized Action-level summary (schema 2.1.0). The only narrative text an official publication carries. */
+  summary?: string | null;
   challenges: string | null;
   submittedAt: string;
   prov: Provenance;
@@ -200,6 +202,8 @@ export interface PeriodEnvelope {
   schemaVersion: string;
   source: 'reporting-studio' | 'synthetic';
   dataClass: 'official' | 'demonstration';
+  /** Schema 2.1.0. Only "production" may ever be activated by a receiver; anything else is a rehearsal. */
+  environment?: 'production' | 'test';
   publication: {
     id: string;
     idempotencyKey: string;
@@ -225,4 +229,5 @@ export interface PeriodEnvelope {
 }
 
 export const CONTRACT_VERSION = 2;
-export const SCHEMA_VERSION = '2.0-demo.1';
+export const SCHEMA_VERSION = '2.1.0';
+export const APPROVED_SCHEMA_VERSIONS = ['2.1.0', '2.0-demo.1'] as const;

@@ -16,6 +16,7 @@ export type HcDataState = 'loading' | 'not_loaded' | 'unavailable' | 'refused' |
 interface Ctx {
   state: HcDataState;
   source: 'local' | 'server' | null;
+  mode: 'official' | 'demonstration';
   problems: string[];
   /** The version in force of each period, oldest first. */
   periods: PeriodEnvelope[];
@@ -25,18 +26,31 @@ interface Ctx {
   /** V2 screen fields, kept empty. */
   data: HCDataset; isLoading: boolean; error: Error | null; refetch: () => void;
 }
-const EMPTY: Ctx = { state: 'not_loaded', source: null, problems: [], periods: [], publications: [], scenario: null, data: EMPTY_HC_DATASET, isLoading: false, error: null, refetch: () => {} };
+const EMPTY: Ctx = { state: 'not_loaded', source: null, mode: 'demonstration', problems: [], periods: [], publications: [], scenario: null, data: EMPTY_HC_DATASET, isLoading: false, error: null, refetch: () => {} };
 const HealthcareDataContext = createContext<Ctx>(EMPTY);
 
 export function contextFor(d: DemoDatasetState, source: 'local' | 'server'): Ctx {
   if (d.state === 'not_loaded') return EMPTY;
   if (d.state === 'refused') return { ...EMPTY, state: 'refused', source, problems: d.problems };
-  return { ...EMPTY, state: 'ready', source, periods: currentPublications(d.dataset.publications), publications: d.dataset.publications, scenario: d.dataset.scenario };
+  return { ...EMPTY, state: 'ready', source, mode: 'demonstration', periods: currentPublications(d.dataset.publications), publications: d.dataset.publications, scenario: d.dataset.scenario };
 }
 
 /** Turns what the delivery returned into the screen state. A delivery is accepted whole or not at all. */
 export function contextForDelivery(r: Delivered): Ctx {
-  if (r.state === 'ready') return contextFor(buildDemoDataset(r.structure, r.layer), 'server');
+  if (r.state === 'ready') {
+    if (r.mode === 'official') {
+      return {
+        ...EMPTY,
+        state: 'ready',
+        source: 'server',
+        mode: 'official',
+        periods: r.periods,
+        publications: r.periods,
+        scenario: null,
+      };
+    }
+    return contextFor(buildDemoDataset(r.structure, r.layer), 'server');
+  }
   if (r.state === 'refused') return { ...EMPTY, state: 'refused', source: 'server', problems: r.problems };
   if (r.state === 'error') return { ...EMPTY, state: 'unavailable', source: 'server', error: new Error(r.message) };
   return { ...EMPTY, state: 'unavailable', source: 'server' };

@@ -4,8 +4,9 @@
  * of its own; an empty budget list; an indicator without target.
  */
 import { sha256Hex } from './sha256';
+import { canonicalStringify } from './canonical';
 import {
-  BLOCKER_CATEGORIES, CONTRACT_VERSION, REQUIREMENT_TYPES, STATUSES,
+  APPROVED_SCHEMA_VERSIONS, BLOCKER_CATEGORIES, CONTRACT_VERSION, REQUIREMENT_TYPES, STATUSES,
   type BudgetLine, type Completeness, type Indicator, type ItemUpdate, type PeriodEnvelope, type Provenance,
 } from './types';
 
@@ -20,12 +21,16 @@ export function validatePeriod(payload: unknown): string[] {
   if (!e || typeof e !== 'object') return ['not an object'];
   if (e.contractVersion !== CONTRACT_VERSION) return ['unknown contract version'];
   if (!isText(e.schemaVersion)) out.push('schema version missing');
+  else if (!(APPROVED_SCHEMA_VERSIONS as readonly string[]).includes(e.schemaVersion)) out.push('unknown schema version');
   if (!e.publication || !e.period || !e.body || !Array.isArray(e.body.goals)) return [...out, 'envelope incomplete'];
 
   const official = e.dataClass === 'official';
   if (e.dataClass !== 'official' && e.dataClass !== 'demonstration') out.push('unknown data class');
   if ((e.dataClass === 'demonstration') !== (e.source === 'synthetic')) out.push('data class and source do not agree');
   if (e.source !== 'synthetic' && e.source !== 'reporting-studio') out.push('unknown source');
+  if (e.environment && !['production', 'test'].includes(e.environment)) out.push('unknown environment');
+  if (official && !e.environment) out.push('environment missing on official publication');
+  if (official && e.scenario !== null) out.push('scenario must be null in an official payload');
 
   const pub = e.publication;
   if (pub.state !== 'published') out.push('period is not published');
@@ -45,7 +50,7 @@ export function validatePeriod(payload: unknown): string[] {
   if (!isDate(e.structureAsOf)) out.push('structure date missing');
   if (!official && e.period.reportingMode === 'illustrative' && (!e.scenario || !isText(e.scenario.name) || !isDate(e.scenario.generatedAt))) out.push('scenario name or generation date missing');
   if (!e.checksum || e.checksum.method !== 'sha-256/json-body') out.push('unknown checksum method');
-  else if (e.checksum.value !== sha256Hex(JSON.stringify(e.body))) out.push('checksum does not match the payload');
+  else if (e.checksum.value !== sha256Hex(canonicalStringify(e.body))) out.push('checksum does not match the payload');
 
   const ids = new Set<string>();
   const id = (v: unknown, what: string) => { if (!isText(v)) out.push(`${what}: identifier missing`); else if (ids.has(v)) out.push(`duplicate identifier (${what})`); else ids.add(v); };
@@ -136,6 +141,7 @@ export function validatePeriod(payload: unknown): string[] {
         if (!['brief', 'comprehensive'].includes(a.update.format)) out.push(`${what}: unknown format`);
         if (!(STATUSES as readonly string[]).includes(a.update.status)) out.push(`${what}: status outside the seven`);
         pct(a.update.progressPct, what);
+        if (a.update.summary !== undefined && a.update.summary !== null && typeof a.update.summary !== 'string') out.push(`${what}: summary must be text or null`);
         prov(a.update.prov, what, official ? 'institutional' : 'synthetic');
       }
       (a.indicators ?? []).forEach((i) => indicator(i, 'action'));

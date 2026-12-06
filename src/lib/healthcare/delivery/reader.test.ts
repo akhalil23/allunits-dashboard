@@ -8,19 +8,32 @@ const file = (kind: string, data_class: string, body: unknown, over: Record<stri
 };
 const S = file('institutional_structure', 'institutional', { goals: [1] });
 const L = file('synthetic_scenario', 'synthetic', { scenario: 'x' });
-const client = (data: unknown, error: { message: string } | null = null, seen: string[] = []): DatasetClient => ({
-  from: (t) => ({ select: (c) => ({ eq: async (col, v) => { seen.push(`${t}|${c}|${col}=${v}`); return { data, error }; } }) }),
+const client = (data: unknown, error: { message: string } | null = null, seen: string[] = [], settingsData: unknown = []): DatasetClient => ({
+  from: (t) => ({
+    select: (c) => ({
+      eq: async (col, v) => {
+        seen.push(`${t}|${c}|${col}=${v}`);
+        if (t === 'hc_integration_settings') {
+          return { data: settingsData, error: null };
+        }
+        return { data, error };
+      },
+    }),
+  }),
 });
 
 describe('Healthcare V3 dataset delivery reader', () => {
   it('asks only for the active files of the delivery table', async () => {
     const seen: string[] = [];
     await readDeliveredDataset(client([S, L], null, seen));
-    expect(seen).toEqual([`${DATASET_TABLE}|kind, data_class, release_label, content, sha256|is_active=true`]);
+    expect(seen).toEqual([
+      `hc_integration_settings|key, value|key=official_mode_active`,
+      `${DATASET_TABLE}|kind, data_class, release_label, content, sha256|is_active=true`,
+    ]);
   });
   it('returns both files when the pair is complete and unaltered', async () => {
     const r = await readDeliveredDataset(client([L, S]));
-    expect(r).toMatchObject({ state: 'ready', structure: { goals: [1] }, layer: { scenario: 'x' }, release: 'r1' });
+    expect(r).toMatchObject({ state: 'ready', mode: 'demonstration', structure: { goals: [1] }, layer: { scenario: 'x' }, release: 'r1' });
   });
   it('shows nothing when no file is returned (not authorized or nothing published)', async () => {
     expect(await readDeliveredDataset(client([]))).toEqual({ state: 'unavailable' });
