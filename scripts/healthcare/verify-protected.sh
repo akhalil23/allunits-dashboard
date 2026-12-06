@@ -16,10 +16,13 @@ OUTSIDE=$(printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Ev "$OPEN")
 #  - owner decision of 5 Dec 2026: the administrator's analysis page no longer embeds the earlier Healthcare sample;
 #  - owner decision of 6 Dec 2026: the one additive database change creating hc_v3_dataset_files (script, snapshot,
 #    journal with exactly one entry appended).
+#  - owner decision of 6 Dec 2026 (08:26 UTC): the platform-generated type description of hc_v3_dataset_files
+#    (37 added lines, nothing else).
 EXCEPTIONS="src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
 drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f
 drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
-drizzle/migrations/meta/_journal.json bdadc7789a7576851d8ed41b35621f08ba96c3cc92db3cf4a62cf10c5f4fac05"
+drizzle/migrations/meta/_journal.json bdadc7789a7576851d8ed41b35621f08ba96c3cc92db3cf4a62cf10c5f4fac05
+src/integrations/supabase/types.ts 64dad90f9a0d0730842aeff418db2f5240cb4d59a3be9a0aecb90b33ac0b9a1c"
 EXC_COUNT=0
 while read -r EXC_PATH EXC_SHA256; do
   if printf '%s\n' "$OUTSIDE" | grep -qxF "$EXC_PATH" && [ "$(sha256sum "$EXC_PATH" 2>/dev/null | cut -d' ' -f1)" = "$EXC_SHA256" ]; then
@@ -28,10 +31,10 @@ while read -r EXC_PATH EXC_SHA256; do
 done <<EOF_EXC
 $EXCEPTIONS
 EOF_EXC
-EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized exception(s) pinned by checksum (analysis page; dataset table migration)"
+EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized exception(s) pinned by checksum (analysis page; dataset table migration and its generated type description)"
 
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
-release/HEALTHCARE-V3-ACCEPTANCE.md 8760e5b59dbb8db9b03f4c2ede9af801de357d32830e2126d79f3faafe7add76
+release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
 RELEASE_BAD=""
 REL_FILES=$( { git ls-files -- release; git ls-files --others --exclude-standard -- release; } | sort -u | grep -v '^$')

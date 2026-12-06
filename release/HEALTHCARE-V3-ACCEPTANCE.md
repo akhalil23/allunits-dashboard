@@ -16,6 +16,7 @@ below as differences from the baseline; the check that applies to main from then
 | Healthcare Dashboard V3 (replaces V2 at the existing address), Reporting Studio link, removal of the earlier sample | `src/components/healthcare/`, `src/lib/healthcare/`, `src/pages/HealthcareDashboard.tsx`, `src/hooks/use-healthcare-advisor.ts` | 4 and 5 Dec 2026 |
 | Analysis page no longer embeds the earlier sample (one protected file) | `src/pages/HealthcareAnalysisReport.tsx`, sha256 `f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4` | 5 Dec 2026 |
 | Secure dataset table, one additive database change | `drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql` sha256 `b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f`; `drizzle/migrations/meta/0004_snapshot.json` sha256 `59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a`; `drizzle/migrations/meta/_journal.json` sha256 `bdadc7789a7576851d8ed41b35621f08ba96c3cc92db3cf4a62cf10c5f4fac05` (one entry appended, entries 0000–0003 unchanged) | 6 Dec 2026 |
+| Generated description of the new table for the application (written by the platform after the table was created; 37 added lines, all inside the `hc_v3_dataset_files` entry, no line removed or changed; type descriptions only, no behaviour) | `src/integrations/supabase/types.ts`, sha256 `64dad90f9a0d0730842aeff418db2f5240cb4d59a3be9a0aecb90b33ac0b9a1c` (platform commit `836085d`) | 6 Dec 2026, 08:26 UTC |
 | Unapplied candidates, development and release tooling, notes | `healthcare/candidate/`, `scripts/healthcare/`, `roadmap.md`, `AGENTS.md` files, `.lovable/`, this file | 4–6 Dec 2026 |
 
 The recorded table script equals the approved candidate `healthcare/candidate/database/01_hc_v3_dataset_delivery.sql`
@@ -54,3 +55,7 @@ No regression suite reads the new migration (the snapshot suite applies only `00
   rule, no write privilege for application users), then the data load and publication on their own approvals.
 
 Evidence: Files `sp-hub-2.0/healthcare-v3/acceptance-2026-12-06`.
+
+## Addendum — 6 December 2026, after acceptance
+
+Acceptance applied migration 0004 once (history checksum equals the recorded script). The two stakeholder delivery files were loaded live under the label `healthcare-v3-2026-12-05` with checksums equal to Files (`sp-hub-2.0/healthcare-v3/production-load-2026-12-06`). The owner approved the generated type description above as a further pinned exception and authorized publication through the existing address, conditional on the protected-zone check and `scripts/healthcare/delivery/run.sh` passing.
