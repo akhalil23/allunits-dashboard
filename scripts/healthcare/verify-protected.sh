@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Healthcare V3 selective freeze check (owner approval of 4 Dec 2026).
+# Exit 0 = every protected path equals the immutable baseline; exit 1 = something outside the open zone changed.
+# Open zone: Healthcare folders, the Healthcare page and Advisor hook, healthcare/candidate/, scripts/healthcare/,
+# roadmap.md, AGENTS.md files, .lovable/. release/ holds the freeze records written after the frozen commit: the two
+# baseline files as recorded on main and the Healthcare V3 acceptance record, each pinned by checksum.
+BASE=e8135136912a41065be47184b346730d112a0e86
+cd "$(dirname "$0")/../.." || exit 2
+git cat-file -e "$BASE^{commit}" 2>/dev/null || { echo "FAIL: baseline commit $BASE is not available"; exit 2; }
+
+OPEN='^(src/components/healthcare/|src/lib/healthcare/|src/pages/HealthcareDashboard\.tsx$|src/hooks/use-healthcare-advisor\.ts$|healthcare/candidate/|scripts/healthcare/|roadmap\.md$|\.lovable/|(.*/)?AGENTS\.md$)'
+CHANGED=$( { git diff --name-only "$BASE" -- . ':!release'; git ls-files --others --exclude-standard -- . ':!release'; } | sort -u )
+OUTSIDE=$(printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Ev "$OPEN")
+# Authorized exceptions, each accepted only with this exact content (any other edit of these files, and any other
+# protected path, fails the check):
+#  - owner decision of 5 Dec 2026: the administrator's analysis page no longer embeds the earlier Healthcare sample;
+#  - owner decision of 6 Dec 2026: the one additive database change creating hc_v3_dataset_files (script, snapshot,
+#    journal with exactly one entry appended).
+EXCEPTIONS="src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
+drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f
+drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
+drizzle/migrations/meta/_journal.json bdadc7789a7576851d8ed41b35621f08ba96c3cc92db3cf4a62cf10c5f4fac05"
+EXC_COUNT=0
+while read -r EXC_PATH EXC_SHA256; do
+  if printf '%s\n' "$OUTSIDE" | grep -qxF "$EXC_PATH" && [ "$(sha256sum "$EXC_PATH" 2>/dev/null | cut -d' ' -f1)" = "$EXC_SHA256" ]; then
+    OUTSIDE=$(printf '%s\n' "$OUTSIDE" | grep -vxF "$EXC_PATH"); EXC_COUNT=$((EXC_COUNT+1))
+  fi
+done <<EOF_EXC
+$EXCEPTIONS
+EOF_EXC
+EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized exception(s) pinned by checksum (analysis page; dataset table migration)"
+
+RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
+release/HEALTHCARE-V3-ACCEPTANCE.md 8760e5b59dbb8db9b03f4c2ede9af801de357d32830e2126d79f3faafe7add76
+release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
+RELEASE_BAD=""
+REL_FILES=$( { git ls-files -- release; git ls-files --others --exclude-standard -- release; } | sort -u | grep -v '^$')
+[ "$REL_FILES" = "$(printf '%s\n' "$RELEASE_PINS" | cut -d' ' -f1)" ] || RELEASE_BAD="release/ holds other files than the recorded ones;"
+while read -r REL_PATH REL_SHA256; do
+  [ "$(sha256sum "$REL_PATH" 2>/dev/null | cut -d' ' -f1)" = "$REL_SHA256" ] || RELEASE_BAD="$RELEASE_BAD $REL_PATH differs from its recorded content;"
+done <<EOF_REL
+$RELEASE_PINS
+EOF_REL
+
+# Demonstration and institutional data files must never be tracked.
+TRACKED_DATA=$(git ls-files -- src/lib/healthcare/demo/data | grep -v '/\.gitignore$')
+STAGED_DATA=$(git diff --cached --name-only -- src/lib/healthcare/demo/data | grep -v '/\.gitignore$')
+
+if [ -z "$OUTSIDE" ] && [ -z "$RELEASE_BAD" ] && [ -z "$TRACKED_DATA$STAGED_DATA" ]; then
+  echo "protected zone identical to baseline $BASE; $(printf '%s\n' "$CHANGED" | grep -c .) changed path(s); no data file tracked$EXC_NOTE"
+  exit 0
+fi
+[ -z "$OUTSIDE" ] || { echo "FAIL: protected paths differ from the baseline:"; printf '%s\n' "$OUTSIDE"; }
+[ -z "$RELEASE_BAD" ] || { echo "FAIL: $RELEASE_BAD"; }
+[ -z "$TRACKED_DATA$STAGED_DATA" ] || { echo "FAIL: data files are tracked or staged:"; printf '%s\n' $TRACKED_DATA $STAGED_DATA; }
+exit 1

@@ -75,9 +75,32 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [ ] Waiting on the owner: safeguards date and authorization; second Platform administrator; SP Office lists; gateway review; Healthcare stakeholder confirmations; full regression again on the frozen version before cut-over; 1 January sync checkpoint
 - [x] Consolidated Credential Safeguards Deployment and Recovery Procedure in Files (supersedes earlier orders; mandatory rollback check; safe cancellation; stop conditions; evidence), checksummed — document only, frozen paths untouched
 
-## Healthcare Dashboard V3 (approved 4 Dec 18:32 UTC; demonstration 17 Dec)
+## Healthcare Dashboard V3 (owner approval of 4 Dec 2026; development draft only; demonstration 17 Dec 2026)
 - [x] Audit verified against the Hub; plan, selective freeze policy and export specification in Files (sp-hub-2.0/healthcare-v3)
-- [ ] Development draft created; verification gates (backend, publishing, data protection, protected-zone and import-boundary checks) — in the draft
-- [ ] Waiting on the owner: institutional structure export from the Reporting Studio chat, uploaded in the draft's chat
-- [ ] Draft: Contract 2, validator, calculations; seven tabs; Guide; Advisor (conditional); demonstration dataset; rehearsal
-- [ ] Gated, each needing separate approval: acceptance into main, publishing, Advisor function deployment, database changes, live Studio integration
+- [x] Phase 0: project notes copied; gates G1–G6 passed (protected-zone check, own test database, preview refuses unsigned requests incl. data files and assets, import-boundary test proven); structure export verified (SHA-256, size, all counts)
+- [x] Phase 1: Contract 2 types, strict validator, assembler, institutional loader, rule-driven scenario generator; dataset in Files (`sp-hub-2.0/healthcare-v3/dataset`), restored into the ignored data folder, never committed
+- [x] Phase 2: one calculation module (142 default / 156 alternative), with tests from the plan's wording and dataset-dependent checks
+- [x] Phase 3: Executive Snapshot, Goals Overview, Goal Explorer (to Track), Quarterly Execution, Decisions & Blockers, Budget Intelligence moved to V3 in place; data ribbon; filters, open list and open record kept in the address; every count opens its records
+- [x] Phase 4: KPI Intelligence tab; Dashboard Guide rewritten from the calculation module's own method sentences; local demonstration Advisor (deterministic, offline, limits stated); unapplied Advisor function candidate under `healthcare/candidate/`
+- [x] Phase 5: independent calculation (1,670 figures, 0 different) and on-screen figure check (238, 0 different); desktop and tablet review; rehearsal notes; `scripts/healthcare/validate.sh` with six gates including a scan for institutional text in logs; report and screenshots in Files (`sp-hub-2.0/healthcare-v3/validation-2026-12-04`)
+- [x] Refinement of 5 Dec 2026: scenario revision 2 (Q4 2026 illustrative targets: 6 met, 6 partially met, 4 not met, 4 without a value; only target-bearing indicator values changed; previous scenario archived in Files); "partially met" band in the calculation module, screens, Guide and Advisor; light-theme label contrast; phone layout reviewed; Advisor now recognises Track codes; Advisor checked against the figures on the dataset
+- [x] Final readiness outputs of 5 Dec 2026: full regression on a copy of commit `aa94b1d` (all suites passed; boundary test corrected for the release-candidate sidebar), screenshots (seven tabs, both themes, three sizes), presidential walkthrough, readiness report in Files (`sp-hub-2.0/healthcare-v3/readiness-2026-12-05`)
+- [ ] Waiting on the owner: correction at source of the Champion name spelled two ways on Goals 1 and 5
+- [ ] Waiting on the owner: confirmation that no shared preview link exists; separate approvals for accepting the draft, publishing, database changes, function deployment, Studio connection
+
+## Healthcare V3 controlled release preparation (owner instruction of 5 Dec 2026, 17:10 UTC; nothing deployed)
+- [x] Secure delivery: unapplied table candidate, reader, loader script; isolated access matrix, safeguards/Phase 2/rollback compatibility, published-files scan and browser check (`scripts/healthcare/delivery/run.sh`)
+- [x] Reporting Studio link in the Healthcare sidebar (new window, nothing passed)
+- [x] Differences published / main / V3 established; release order, record and rollback in Files (`sp-hub-2.0/healthcare-v3/release-2026-12-05`)
+
+## Healthcare V3 final release preparation (owner instruction of 5 Dec 2026, 17:43 UTC; nothing deployed)
+- [x] Earlier Healthcare sample removed from the application (one authorized protected-file exception, pinned by checksum); published-files scan now searches for its texts too
+- [x] Stakeholder delivery edition of the dataset (original budget wording, original indicator wording and record-origin marker withheld); reconciled with the validated dataset; reader refuses withheld fields
+- [x] Read-only pre-flight of the live backend; release checks and the one full regression on the release commit; release record, rollback and results in Files (`sp-hub-2.0/healthcare-v3/final-release-2026-12-05`)
+- [x] A preparation (owner-approved revised sequence, 6 Dec 2026): approved table SQL recorded as migration 0004 in this draft only; verified against the approved script (terminal newline only), with read-only checks of access, write restrictions and integrity safeguards. Table remains empty. Application type regeneration discarded to preserve the selective freeze. Acceptance carries the structure change to the app; no live change now.
+- [x] Freeze record reconciliation (owner instruction of 6 Dec 2026, 08:09 UTC): `release/HEALTHCARE-V3-ACCEPTANCE.md` added beside the unchanged baseline record of `e813513`; the protected-zone check accepts the analysis page and the three migration files only with their recorded checksums (five refusal tests); live backend read-only: migrations 0000–0003 applied with main's checksums, table absent, so acceptance applies exactly one database change; evidence in Files (`sp-hub-2.0/healthcare-v3/acceptance-2026-12-06`)
+- [x] Draft updated with main's one notes-only commit (`7f87daf`, 6 Dec 2026): every draft change re-applied; only `roadmap.md` needed a hand merge; protected-zone check passes afterwards
+- [ ] C: acceptance held for separate explicit approval. It applies migration 0004 automatically; verify the empty live table afterwards with `scripts/healthcare/delivery/verify-recorded-table.sql`.
+- [ ] B: after acceptance and successful live table verification, load only the two checksummed stakeholder delivery files through an authorized live write path; draft rows never transfer. Stop if integrity or access verification fails.
+- [ ] D: publish and perform live acceptance checks only after successful B verification and separate explicit approval.
+- [ ] Waiting on the owner (not blocking): link back from the Reporting Studio; Champion spelling corrected in the Studio; confirmation that no shared preview link exists

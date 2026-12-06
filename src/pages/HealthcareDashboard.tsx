@@ -1,57 +1,74 @@
-import { useState } from 'react';
-
-import HealthcareSidebar, { type HCTab } from '@/components/healthcare/HealthcareSidebar';
+import { DatabaseZap, Loader2, ShieldAlert } from 'lucide-react';
+import HealthcareSidebar from '@/components/healthcare/HealthcareSidebar';
 import HealthcareHeader from '@/components/healthcare/HealthcareHeader';
+import DataRibbon, { SyntheticMark } from '@/components/healthcare/DataRibbon';
+import FilterBar from '@/components/healthcare/FilterBar';
+import { ItemDetailSheet, ListSheet } from '@/components/healthcare/ItemDetail';
 import ExecutiveSnapshot from '@/components/healthcare/tabs/ExecutiveSnapshot';
 import StrategicGoalsOverview from '@/components/healthcare/tabs/StrategicGoalsOverview';
 import GoalExplorer from '@/components/healthcare/tabs/GoalExplorer';
 import QuarterlyExecution from '@/components/healthcare/tabs/QuarterlyExecution';
 import DecisionBlockersBoard from '@/components/healthcare/tabs/DecisionBlockersBoard';
+import KPIIntelligence from '@/components/healthcare/tabs/KPIIntelligence';
 import BudgetIntelligence from '@/components/healthcare/tabs/BudgetIntelligence';
-import { HealthcareDataProvider, useHealthcareData } from '@/lib/healthcare/HealthcareDataProvider';
-import { Loader2 } from 'lucide-react';
+import { useHcView, type HCTabId } from '@/components/healthcare/use-hc-view';
+import { HealthcareDataProvider, useHealthcareData, type HcDataState } from '@/lib/healthcare/HealthcareDataProvider';
 
-const TITLES: Record<HCTab, { title: string; subtitle: string }> = {
-  'snapshot':  { title: 'Healthcare Executive Command Center', subtitle: 'Goal 3 pilot — real reported data from the Healthcare SP working file' },
-  'goals':     { title: 'Strategic Goals Overview',            subtitle: 'Imported Healthcare goals with derived progress, coverage and risk signals' },
-  'explorer':  { title: 'Goal Explorer',                       subtitle: 'Goal → Action → Action Step drill-down with quarterly reporting' },
-  'quarterly': { title: 'Quarterly Execution Timeline',        subtitle: 'Reporting activity across the imported quarters' },
-  'blockers':  { title: 'Decisions & Blockers Board',          subtitle: 'Items requiring executive decision, with the reason each signal fired' },
-  'budget':    { title: 'Budget Intelligence',                 subtitle: 'Five-year planned budget as reported — no spend or funding source inferred' },
+const TITLES: Record<HCTabId, { title: string; subtitle: string }> = {
+  snapshot:  { title: 'Healthcare Executive Snapshot',  subtitle: 'The Healthcare Strategic Plan in one view: progress, coverage, signals, budget and indicators' },
+  goals:     { title: 'Strategic Goals Overview',       subtitle: 'The seven Goals side by side, and every Action at a glance' },
+  explorer:  { title: 'Goal Explorer',                  subtitle: 'Goal → Action → Step → Track, each level with its own reported figures' },
+  quarterly: { title: 'Quarterly Execution',            subtitle: 'Four independent coverage measures, quarter by quarter' },
+  blockers:  { title: 'Decisions & Blockers',           subtitle: 'Four separate counts, blockers by category and age, and the records behind them' },
+  kpi:       { title: 'KPI Intelligence',               subtitle: 'Indicators at Action, Step and Track level: wording, versions, result states and trends' },
+  budget:    { title: 'Budget Intelligence',            subtitle: 'Six classifications, known fixed amounts, concentration and illustrative execution' },
 };
 
-function HealthcareBody() {
-  const [tab, setTab] = useState<HCTab>('snapshot');
-  const [explorerGoal, setExplorerGoal] = useState<number | undefined>(undefined);
-  const { isLoading, error } = useHealthcareData();
+const UNAVAILABLE: Record<Exclude<HcDataState, 'ready'>, { title: string; text: string }> = {
+  loading:     { title: 'Loading the Healthcare dataset', text: 'The dataset is being requested for your account.' },
+  refused:     { title: 'Healthcare dataset refused', text: 'The dataset files failed validation, so nothing is shown. A payload is accepted whole or not at all.' },
+  unavailable: { title: 'Healthcare dataset not available', text: 'No dataset was delivered for this account: either the account is not authorized for Healthcare data, or no dataset has been published yet. No figure is shown and nothing is invented in its place.' },
+  not_loaded:  { title: 'Healthcare dataset not loaded', text: 'The dataset files are not present in this copy, so no figure is shown and nothing is invented in their place.' },
+};
 
+function Unavailable({ state, problems }: { state: Exclude<HcDataState, 'ready'>; problems: string[] }) {
+  const refused = state === 'refused';
+  const Icon = state === 'loading' ? Loader2 : refused ? ShieldAlert : DatabaseZap;
+  return (
+    <div className="mx-auto mt-10 max-w-xl rounded-xl border border-dashed border-border bg-card/60 p-8 text-center" data-testid={state === 'loading' ? 'hc-dataset-loading' : 'hc-dataset-missing'} data-state={state}>
+      <Icon className={`mx-auto h-9 w-9 text-muted-foreground ${state === 'loading' ? 'animate-spin' : ''}`} />
+      <h3 className="mt-3 text-lg font-semibold text-foreground">{UNAVAILABLE[state].title}</h3>
+      <p className="mt-2 text-sm text-muted-foreground">{UNAVAILABLE[state].text}</p>
+      {refused && <ul className="mt-3 text-left text-xs text-muted-foreground list-disc pl-5 space-y-1">{problems.slice(0, 8).map((p) => <li key={p}>{p}</li>)}{problems.length > 8 && <li>and {problems.length - 8} more</li>}</ul>}
+      {state !== 'loading' && <div className="mt-4"><SyntheticMark /></div>}
+    </div>
+  );
+}
+
+function HealthcareBody() {
+  const view = useHcView();
+  const { state, problems, source } = useHealthcareData();
+  const { tab, env } = view;
   return (
     <div className="flex h-screen bg-background" style={{ overflow: 'clip' }}>
-      <HealthcareSidebar activeTab={tab} onTabChange={setTab} />
+      <HealthcareSidebar activeTab={tab} onTabChange={(t) => view.set({ tab: t === 'snapshot' ? null : t, item: null, list: null })} />
       <div className="flex-1 flex flex-col overflow-hidden min-w-0 min-h-0">
-        <HealthcareHeader
-          title={TITLES[tab].title}
-          subtitle={TITLES[tab].subtitle}
-          assistantScope={{ tab: TITLES[tab].title, goalCode: tab === 'explorer' ? explorerGoal ?? null : null }}
-        />
-
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 md:p-6">
-          {isLoading && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading Healthcare data…
-            </div>
-          )}
-          {!isLoading && error && (
-            <div className="text-sm text-destructive">Unable to load Healthcare data: {error.message}</div>
-          )}
-          {!isLoading && !error && (
+        <HealthcareHeader title={TITLES[tab].title} subtitle={TITLES[tab].subtitle} view={view} />
+        {state === 'ready' && env && <DataRibbon env={env} />}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-5 md:p-6" data-testid="hc-main">
+          {state !== 'ready' || !env ? <Unavailable state={state === 'ready' ? 'not_loaded' : state} problems={problems} /> : (
             <>
-              {tab === 'snapshot'  && <ExecutiveSnapshot onJumpTo={setTab} />}
-              {tab === 'goals'     && <StrategicGoalsOverview onOpenGoal={(c) => { setExplorerGoal(c); setTab('explorer'); }} />}
-              {tab === 'explorer'  && <GoalExplorer initialGoal={explorerGoal} />}
-              {tab === 'quarterly' && <QuarterlyExecution />}
-              {tab === 'blockers'  && <DecisionBlockersBoard />}
-              {tab === 'budget'    && <BudgetIntelligence />}
+              <FilterBar view={view} />
+              {tab === 'snapshot'  && <ExecutiveSnapshot view={view} />}
+              {tab === 'goals'     && <StrategicGoalsOverview view={view} />}
+              {tab === 'explorer'  && <GoalExplorer view={view} />}
+              {tab === 'quarterly' && <QuarterlyExecution view={view} />}
+              {tab === 'blockers'  && <DecisionBlockersBoard view={view} />}
+              {tab === 'kpi'       && <KPIIntelligence view={view} />}
+              {tab === 'budget'    && <BudgetIntelligence view={view} />}
+              <footer className="mt-6 pb-2 text-center text-[10px] text-muted-foreground">Healthcare Dashboard V3 · {source === 'server' ? 'stakeholder testing' : 'development preview'} · all methods provisional until approved · reported results are synthetic</footer>
+              <ListSheet view={view} />
+              <ItemDetailSheet view={view} />
             </>
           )}
         </main>

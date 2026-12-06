@@ -1,17 +1,18 @@
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Target, Compass, CalendarClock, AlertOctagon,
-  DollarSign, ChevronRight, Menu, X, Shield, LogOut, Stethoscope,
+  DollarSign, ChevronRight, Menu, X, Shield, LogOut, Stethoscope, Gauge, ExternalLink,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import lauLogo from '@/assets/lau-logo-white.png';
 import { useState, useEffect } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useUserRole } from '@/hooks/use-user-role';
+import { openReportingStudio, REPORTING_STUDIO_NOTE } from '@/lib/healthcare/studio-link';
 
 export type HCTab =
   | 'snapshot' | 'goals' | 'explorer' | 'quarterly'
-  | 'blockers' | 'budget';
+  | 'blockers' | 'kpi' | 'budget';
 
 interface Props { activeTab: HCTab; onTabChange: (t: HCTab) => void; }
 
@@ -21,6 +22,7 @@ const tabs: { id: HCTab; label: string; icon: React.ElementType }[] = [
   { id: 'explorer',  label: 'Goal Explorer',           icon: Compass },
   { id: 'quarterly', label: 'Quarterly Execution',     icon: CalendarClock },
   { id: 'blockers',  label: 'Decisions & Blockers',    icon: AlertOctagon },
+  { id: 'kpi',       label: 'KPI Intelligence',        icon: Gauge },
   { id: 'budget',    label: 'Budget Intelligence',     icon: DollarSign },
 ];
 
@@ -44,9 +46,11 @@ export default function HealthcareSidebar({ activeTab, onTabChange }: Props) {
   }, []);
 
   const navItems = [
-    ...tabs.map(t => ({ ...t, active: activeTab === t.id, onClick: () => { onTabChange(t.id); setDrawerOpen(false); } })),
+    ...tabs.map(t => ({ ...t, hint: undefined as string | undefined, active: activeTab === t.id, onClick: () => { onTabChange(t.id); setDrawerOpen(false); } })),
+    // Separate application, own sign-in: opened in a new window, nothing is passed to it.
+    { id: 'studio' as const, label: 'Reporting Studio', icon: ExternalLink, hint: REPORTING_STUDIO_NOTE, active: false, onClick: () => { openReportingStudio(); setDrawerOpen(false); } },
     ...(isAdmin ? [{
-      id: 'admin' as const, label: 'Admin Panel', icon: Shield,
+      id: 'admin' as const, label: 'Admin Panel', icon: Shield, hint: undefined as string | undefined,
       active: false, onClick: () => navigate('/admin'),
     }] : []),
   ];
@@ -89,7 +93,7 @@ export default function HealthcareSidebar({ activeTab, onTabChange }: Props) {
                 <div className="h-px bg-white/10 mx-4 mt-3" />
                 <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
                   {navItems.map(item => (
-                    <button key={item.id} onClick={item.onClick}
+                    <button key={item.id} onClick={item.onClick} title={item.hint} data-testid={`hc-nav-${item.id}`}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-300 relative
                         ${item.active ? 'bg-white/15 text-white' : 'text-white/70 hover:text-white hover:bg-white/[0.08]'}`}>
                       {item.active && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-emerald-300" />}
@@ -121,7 +125,7 @@ export default function HealthcareSidebar({ activeTab, onTabChange }: Props) {
         <div className="h-px bg-white/10 mx-2" />
         <nav className="flex-1 px-2 py-3 space-y-1 overflow-y-auto">
           {navItems.map(item => (
-            <button key={item.id} onClick={item.onClick} title={item.label}
+            <button key={item.id} onClick={item.onClick} title={item.hint ?? item.label} aria-label={item.label} data-testid={`hc-nav-${item.id}`}
               className={`w-full flex items-center justify-center p-2.5 rounded-lg text-sm font-medium transition-all duration-300 relative
                 ${item.active ? 'bg-white/15 text-white' : 'text-white/70 hover:text-white hover:bg-white/[0.08]'}`}>
               {item.active && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-emerald-300" />}
@@ -139,7 +143,7 @@ export default function HealthcareSidebar({ activeTab, onTabChange }: Props) {
       <div className="h-px bg-white/10 mx-4" />
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {navItems.map((item, i) => (
-          <motion.button key={item.id} onClick={item.onClick}
+          <motion.button key={item.id} onClick={item.onClick} title={item.hint} data-testid={`hc-nav-${item.id}`}
             initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-300 relative
               ${item.active ? 'bg-white/15 text-white' : 'text-white/70 hover:text-white hover:bg-white/[0.08]'}`}>
@@ -161,7 +165,7 @@ export default function HealthcareSidebar({ activeTab, onTabChange }: Props) {
         <div className="px-3 py-2 rounded-lg bg-white/5 border border-white/10">
           <p className="text-[10px] text-white/40 leading-tight">
             Healthcare Strategic Plan<br />
-            Goal 3 Real-Data Pilot<br />
+            Dashboard V3 · Demonstration<br />
             Lebanese American University
           </p>
         </div>

@@ -1,0 +1,3 @@
+# Demonstration and institutional data files are never committed (restored by scripts/healthcare/restore-dataset.sh).
+*
+!.gitignore

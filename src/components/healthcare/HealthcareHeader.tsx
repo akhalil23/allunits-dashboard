@@ -7,9 +7,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTheme } from '@/hooks/use-theme';
 import DashboardGuideDrawer from './DashboardGuideDrawer';
 import HealthcareAssistant from './HealthcareAssistant';
-import type { HCAssistantScope } from '@/lib/healthcare/assistant-context';
+import type { HcView } from './use-hc-view';
 
-export default function HealthcareHeader({ title, subtitle, assistantScope }: { title: string; subtitle?: string; assistantScope?: HCAssistantScope }) {
+export default function HealthcareHeader({ title, subtitle, view }: { title: string; subtitle?: string; view: HcView }) {
   const [guideOpen, setGuideOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
@@ -17,10 +17,10 @@ export default function HealthcareHeader({ title, subtitle, assistantScope }: { 
     <header className="border-b border-border bg-card/40 backdrop-blur pl-14 pr-3 py-3 md:px-6 md:py-4 flex items-center justify-between gap-2 shrink-0">
       <div className="flex items-center gap-2 md:gap-3 min-w-0">
         <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 hidden sm:flex items-center justify-center shrink-0">
-          <Stethoscope className="w-4 h-4 text-emerald-300" />
+          <Stethoscope className="w-4 h-4 text-emerald-600 dark:text-emerald-300" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-sm sm:text-lg font-display font-semibold text-foreground truncate">{title}</h2>
+          <h2 className="text-[13px] leading-tight sm:text-lg font-display font-semibold text-foreground line-clamp-2 sm:truncate">{title}</h2>
           {subtitle && <p className="text-[11px] sm:text-xs text-muted-foreground truncate hidden sm:block">{subtitle}</p>}
         </div>
       </div>
@@ -31,19 +31,19 @@ export default function HealthcareHeader({ title, subtitle, assistantScope }: { 
           className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">SP Assistant</span>
+          <span className="hidden sm:inline">Advisor</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
           onClick={() => setGuideOpen(true)}
-          className="h-8 text-xs gap-1.5 border-emerald-500/30 text-emerald-200 hover:text-emerald-100 hover:bg-emerald-500/10"
+          className="h-8 text-xs gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-200 hover:bg-emerald-500/10"
         >
           <BookOpen className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Dashboard Guide</span>
         </Button>
-        <Badge variant="outline" className="border-emerald-500/40 text-emerald-300 bg-emerald-500/5 hidden lg:inline-flex">
-          Goal 3 · Real Data
+        <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300 bg-emerald-500/5 hidden lg:inline-flex">
+          V3 · Demonstration
         </Badge>
 
         <Tooltip>
@@ -70,8 +70,8 @@ export default function HealthcareHeader({ title, subtitle, assistantScope }: { 
           <TooltipContent side="bottom"><p>{theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}</p></TooltipContent>
         </Tooltip>
       </div>
-      <DashboardGuideDrawer open={guideOpen} onOpenChange={setGuideOpen} />
-      <HealthcareAssistant open={assistantOpen} onOpenChange={setAssistantOpen} scope={assistantScope} />
+      <DashboardGuideDrawer open={guideOpen} onOpenChange={setGuideOpen} env={view.env} />
+      <HealthcareAssistant open={assistantOpen} onOpenChange={setAssistantOpen} view={view} />
     </header>
   );
 }

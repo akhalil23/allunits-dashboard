@@ -1,38 +1,59 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { fetchHealthcareDataset } from './data';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { currentPublications } from './contract/assemble';
+import type { PeriodEnvelope } from './contract/types';
+import { buildDemoDataset, demoDataset, type DemoDatasetState } from './demo/dataset';
+import { loadDeliveredDataset } from './delivery/source';
+import type { Delivered } from './delivery/reader';
 import { EMPTY_HC_DATASET, type HCDataset } from './model';
 
+/**
+ * Healthcare V3 data source. The dataset is assembled in the browser into Contract 2 periods from two files:
+ *  - 'local'  : development only, from the git-ignored folder restored from Files (never part of a published build);
+ *  - 'server' : everywhere else, delivered to the signed-in person by the access-controlled dataset table.
+ * Both paths go through the same validation and assembly, and nothing is kept in browser storage.
+ */
+export type HcDataState = 'loading' | 'not_loaded' | 'unavailable' | 'refused' | 'ready';
 interface Ctx {
-  data: HCDataset;
-  isLoading: boolean;
-  error: Error | null;
-  refetch: () => void;
+  state: HcDataState;
+  source: 'local' | 'server' | null;
+  problems: string[];
+  /** The version in force of each period, oldest first. */
+  periods: PeriodEnvelope[];
+  /** Every accepted publication, replaced versions included. */
+  publications: PeriodEnvelope[];
+  scenario: { name: string; generatedAt: string } | null;
+  /** V2 screen fields, kept empty. */
+  data: HCDataset; isLoading: boolean; error: Error | null; refetch: () => void;
+}
+const EMPTY: Ctx = { state: 'not_loaded', source: null, problems: [], periods: [], publications: [], scenario: null, data: EMPTY_HC_DATASET, isLoading: false, error: null, refetch: () => {} };
+const HealthcareDataContext = createContext<Ctx>(EMPTY);
+
+export function contextFor(d: DemoDatasetState, source: 'local' | 'server'): Ctx {
+  if (d.state === 'not_loaded') return EMPTY;
+  if (d.state === 'refused') return { ...EMPTY, state: 'refused', source, problems: d.problems };
+  return { ...EMPTY, state: 'ready', source, periods: currentPublications(d.dataset.publications), publications: d.dataset.publications, scenario: d.dataset.scenario };
 }
 
-const HealthcareDataContext = createContext<Ctx>({
-  data: EMPTY_HC_DATASET, isLoading: false, error: null, refetch: () => {},
-});
+/** Turns what the delivery returned into the screen state. A delivery is accepted whole or not at all. */
+export function contextForDelivery(r: Delivered): Ctx {
+  if (r.state === 'ready') return contextFor(buildDemoDataset(r.structure, r.layer), 'server');
+  if (r.state === 'refused') return { ...EMPTY, state: 'refused', source: 'server', problems: r.problems };
+  if (r.state === 'error') return { ...EMPTY, state: 'unavailable', source: 'server', error: new Error(r.message) };
+  return { ...EMPTY, state: 'unavailable', source: 'server' };
+}
 
-export function HealthcareDataProvider({ children }: { children: ReactNode }) {
-  const q = useQuery({
-    queryKey: ['healthcare-dataset'],
-    queryFn: fetchHealthcareDataset,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  return (
-    <HealthcareDataContext.Provider
-      value={{
-        data: q.data ?? EMPTY_HC_DATASET,
-        isLoading: q.isLoading,
-        error: (q.error as Error) ?? null,
-        refetch: () => { void q.refetch(); },
-      }}
-    >
-      {children}
-    </HealthcareDataContext.Provider>
-  );
+export function HealthcareDataProvider({ children, load = loadDeliveredDataset }: { children: ReactNode; load?: () => Promise<Delivered> }) {
+  const local = useMemo(() => demoDataset(), []);
+  const useLocal = local.state !== 'not_loaded';
+  const [delivered, setDelivered] = useState<Ctx>({ ...EMPTY, state: 'loading', source: 'server', isLoading: true });
+  useEffect(() => {
+    if (useLocal) return;
+    let live = true;
+    load().then((r) => { if (live) setDelivered(contextForDelivery(r)); });
+    return () => { live = false; };
+  }, [useLocal, load]);
+  const value = useMemo<Ctx>(() => (useLocal ? contextFor(local, 'local') : delivered), [useLocal, local, delivered]);
+  return <HealthcareDataContext.Provider value={value}>{children}</HealthcareDataContext.Provider>;
 }
 
 export const useHealthcareData = () => useContext(HealthcareDataContext);

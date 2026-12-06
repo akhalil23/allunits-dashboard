@@ -1,6 +1,5 @@
 // Healthcare-native derivations. Source of truth for the dashboard.
 import type { HCGoal, HCAction, HCStep, HCStatus, HCRiskFlag } from './types';
-import { HEALTHCARE_GOALS } from './sample-data';
 
 export type HC4State = 'Not Started' | 'In Progress' | 'Done' | 'Blocked';
 
@@ -22,11 +21,11 @@ export function effectiveStatus(s: HCStep): HC4State {
   return LEGACY_MAP[last.status];
 }
 
-export function allSteps(goals: HCGoal[] = HEALTHCARE_GOALS) {
+export function allSteps(goals: HCGoal[]) {
   return goals.flatMap(g => g.actions.flatMap(a => a.steps.map(step => ({ goal: g, action: a, step }))));
 }
 
-export function statusDistribution4(goals: HCGoal[] = HEALTHCARE_GOALS) {
+export function statusDistribution4(goals: HCGoal[]) {
   const out: Record<HC4State, number> = { 'Not Started': 0, 'In Progress': 0, 'Done': 0, 'Blocked': 0 };
   for (const { step } of allSteps(goals)) out[effectiveStatus(step)]++;
   return out;
@@ -62,7 +61,7 @@ function meanCompletion(steps: HCStep[]) {
 
 export function actionCompletion(a: HCAction) { return meanCompletion(a.steps); }
 export function goalCompletion(g: HCGoal) { return meanCompletion(g.actions.flatMap(a => a.steps)); }
-export function portfolioCompletion(goals: HCGoal[] = HEALTHCARE_GOALS) {
+export function portfolioCompletion(goals: HCGoal[]) {
   return meanCompletion(goals.flatMap(g => g.actions.flatMap(a => a.steps)));
 }
 
@@ -82,7 +81,7 @@ export function goalRiskFlag(g: HCGoal): HCRiskFlag {
   );
 }
 
-export function blockedItems(goals: HCGoal[] = HEALTHCARE_GOALS) {
+export function blockedItems(goals: HCGoal[]) {
   return allSteps(goals).filter(x => effectiveStatus(x.step) === 'Blocked');
 }
 
@@ -126,14 +125,14 @@ const meanRisk = (steps: HCStep[]) =>
 
 export function actionRiskIndex(a: HCAction) { return meanRisk(a.steps); }
 export function goalRiskIndex(g: HCGoal) { return meanRisk(g.actions.flatMap(a => a.steps)); }
-export function portfolioRiskIndex(goals: HCGoal[] = HEALTHCARE_GOALS) {
+export function portfolioRiskIndex(goals: HCGoal[]) {
   return meanRisk(goals.flatMap(g => g.actions.flatMap(a => a.steps)));
 }
 
 // ──────────────────────────────────────────────────────────────────────────
 // Reporting coverage — % of steps with a non-empty CURRENT_QUARTER update
 // ──────────────────────────────────────────────────────────────────────────
-export function reportingCoverage(goals: HCGoal[] = HEALTHCARE_GOALS) {
+export function reportingCoverage(goals: HCGoal[]) {
   const steps = allSteps(goals).map(x => x.step);
   if (!steps.length) return { value: 0, reported: 0, total: 0 };
   const reported = steps.filter(s => {
@@ -143,7 +142,7 @@ export function reportingCoverage(goals: HCGoal[] = HEALTHCARE_GOALS) {
   return { value: Math.round((reported / steps.length) * 100), reported, total: steps.length };
 }
 
-export function budgetByYear(goals: HCGoal[] = HEALTHCARE_GOALS) {
+export function budgetByYear(goals: HCGoal[]) {
   const years = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5'];
   const map: Record<string, number> = Object.fromEntries(years.map(y => [y, 0]));
   for (const { step } of allSteps(goals)) {
@@ -152,7 +151,7 @@ export function budgetByYear(goals: HCGoal[] = HEALTHCARE_GOALS) {
   return years.map(y => ({ year: y, amount: map[y] }));
 }
 
-export function budgetBySource(goals: HCGoal[] = HEALTHCARE_GOALS) {
+export function budgetBySource(goals: HCGoal[]) {
   const map: Record<string, number> = {};
   for (const { step } of allSteps(goals)) {
     for (const y of step.budget) {

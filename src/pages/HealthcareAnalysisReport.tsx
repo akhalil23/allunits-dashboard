@@ -3,12 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Download } from 'lucide-react';
-import { HEALTHCARE_GOALS } from '@/lib/healthcare/sample-data';
 
 export default function HealthcareAnalysisReport() {
   const navigate = useNavigate();
-  const totalActions = HEALTHCARE_GOALS.reduce((s, g) => s + g.actions.length, 0);
-  const totalSteps = HEALTHCARE_GOALS.reduce((s, g) => s + g.actions.reduce((a, ac) => a + ac.steps.length, 0), 0);
 
   return (
     <div className="min-h-screen bg-background">
@@ -35,21 +32,12 @@ export default function HealthcareAnalysisReport() {
           <CardContent className="text-sm text-muted-foreground space-y-1">
             <p><span className="text-foreground font-medium">File:</span> LAU-HS SP Complete Working file Q2 2026.xlsx</p>
             <p><span className="text-foreground font-medium">Sheets:</span> 7 — one per Strategic Goal</p>
-            <p><span className="text-foreground font-medium">Detected:</span> {HEALTHCARE_GOALS.length} goals · {totalActions} actions · {totalSteps} action steps</p>
             <p className="italic text-xs">This report is generated from a structural read of the source file. No live ingestion is connected.</p>
           </CardContent>
         </Card>
 
         <Section letter="A" title="Strategic Goals">
-          <ul className="space-y-1.5 text-sm">
-            {HEALTHCARE_GOALS.map(g => (
-              <li key={g.code}>
-                <span className="font-mono text-emerald-400 mr-2">G{g.code}</span>
-                <span className="text-foreground">{g.title}</span>
-                <span className="text-muted-foreground"> — Champion: {g.champion}</span>
-              </li>
-            ))}
-          </ul>
+          <p>Seven Strategic Goals, each with a named Champion. Goal titles and Champions are shown to authorized users on the Healthcare dashboard.</p>
           <p className="text-xs text-muted-foreground mt-2">All goals follow the same internal structure: Champion → Goal title → Action(s) → goal-level KPIs → Action Steps.</p>
         </Section>
 
@@ -57,18 +45,6 @@ export default function HealthcareAnalysisReport() {
           <p>Each goal contains one or more <span className="text-foreground">Actions</span> (numbered <code>G.A</code>, e.g. 1.1, 1.2).</p>
           <p>Each Action contains <span className="text-foreground">Action Steps</span> (numbered <code>G.A.S</code>, e.g. 1.1.1).</p>
           <p>Parent → child hierarchy is preserved through numeric prefixes; downstream parser must forward-fill blank parent rows.</p>
-          <table className="w-full text-xs mt-3 border border-border/50">
-            <thead className="bg-card/60"><tr><th className="p-2 text-left">Goal</th><th className="p-2 text-right">Actions</th><th className="p-2 text-right">Steps</th></tr></thead>
-            <tbody>
-              {HEALTHCARE_GOALS.map(g => (
-                <tr key={g.code} className="border-t border-border/40">
-                  <td className="p-2">G{g.code} — {g.title}</td>
-                  <td className="p-2 text-right tabular-nums">{g.actions.length}</td>
-                  <td className="p-2 text-right tabular-nums">{g.actions.reduce((s, a) => s + a.steps.length, 0)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </Section>
 
         <Section letter="C" title="KPI Structure">
@@ -81,7 +57,7 @@ export default function HealthcareAnalysisReport() {
         <Section letter="D" title="Ownership Structure (RACI)">
           <p>Each Action Step carries a structured RACI: <span className="text-foreground">Responsible</span>, <span className="text-foreground">Accountable</span>, <span className="text-foreground">Consulted</span>, <span className="text-foreground">Informed</span>.</p>
           <p>Champions are declared at the Goal level (row 1 of each sheet) and may also be carried per Action Step.</p>
-          <p>Governance includes EVP Health office, C-Suite, Medical Board, school deans (SOM/SON/SOP), HR, Quality, OFAD.</p>
+          <p>Governance includes the executive health office, C-Suite, Medical Board, school deans (SOM/SON/SOP), HR, Quality, OFAD.</p>
         </Section>
 
         <Section letter="E" title="Budget Structure">
