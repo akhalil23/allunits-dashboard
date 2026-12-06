@@ -113,3 +113,9 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [ ] Waiting on the owner: authorization to publish (then the mandatory `scripts/healthcare/delivery/run.sh` first) — administrators landing on the Hub home page was confirmed on 6 Dec
 - [x] Link back from the Reporting Studio: implemented separately by the owner in that project (owner statement of 6 Dec; not verified from here)
 - [ ] MANDATORY GATE (owner decision of 6 Dec 10:39 UTC) before deploying the credential safeguards or the Phase 2 cut-over: carry the `/hub` lines into the frozen candidates, regenerate the cut-over copies, full regression, new freeze record
+
+## Healthcare automated data integration (owner authorization of 6 Dec 2026, 10:57 UTC; nothing deployed)
+- [x] Proposal approved as the direction: signed publication from the Reporting Studio, immutable versioned quarters, Hub receives only
+- [ ] Waiting on the owner: run the Reporting Studio work package in that project (it cannot be changed from here); Hub reference for it is in Files (`sp-hub-2.0/healthcare-integration-2026-12-06`)
+- [ ] After the Studio's technical handover arrives: Hub receiver, database candidate, reader and labels in a development draft, as unapplied candidates; extend `scripts/healthcare/delivery/run.sh`
+- [ ] Separate authorization needed for: Hub database change, receiver deployment, shared signing secret, first official publication, retiring the demonstration
