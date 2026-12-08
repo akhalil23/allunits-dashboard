@@ -124,7 +124,7 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Isolated verification: access matrix, compatibility, bundle scan, browser checks, demonstration compatibility verified; published address HTTP 200 (no live signed-in acceptance claimed)
 - [x] SP Hub production deployment (owner authorization of 8 Dec 2026, 16:40 UTC): migrations 0005 and 0006 applied and verified, `healthcare-receiver` deployed (signature only, no user token), official mode off, demonstration dataset untouched; record `release/HEALTHCARE-INTEGRATION.md`, evidence in Files (`sp-hub-2.0/healthcare-integration-2026-12-08`)
 - [ ] Waiting on the owner: enter `HS_HUB_SIGNING_SECRET` in the secure form (same value in the Reporting Studio)
-- [ ] Waiting on the owner: confirm the platform-generated preview helper difference, then publish the frontend (release checks first)
+- [ ] Publish the frontend after the release checks (platform-generated preview helper difference accepted by the owner, 8 Dec 16:46 UTC)
 - [ ] Not authorized: first official activation (`hc_set_official_mode`) and demonstration deactivation
 
 - [ ] Coordinated Studio-to-Hub deployment and first real delivery: waits on explicit production authorizations and Studio-side activation; final full regression and `/hub` compatibility gate before release.

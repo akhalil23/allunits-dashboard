@@ -25,7 +25,7 @@ OUTSIDE=$(printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Ev "$OPEN")
 #    their snapshots and journal entries, the regenerated type description, the healthcare-receiver function and its
 #    one settings block); record: release/HEALTHCARE-INTEGRATION.md.
 #  - platform-generated preview sign-in helper rewritten by the platform on 8 Dec 2026 (one line, commit 138ae98);
-#    same record; owner confirmation requested before publication.
+#    same record; accepted by the owner on 8 Dec 2026 (16:46 UTC).
 EXCEPTIONS="src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
 drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f
 drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
@@ -58,7 +58,7 @@ EOF_EXC
 EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized exception(s) pinned by checksum (analysis page; dataset table migration and its generated type description; SP Hub home page; Healthcare integration backend)"
 
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
-release/HEALTHCARE-INTEGRATION.md 7fe13be4f22926bab2ab29f7ca6c5edb725d1a18167e7672fc1b34958ccb316f
+release/HEALTHCARE-INTEGRATION.md cde1f78723b80f562b2c019ec28182badd67c362c676b94e5594c464c9733f22
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
 release/SP-HUB-HOME.md 5ff73f5ede9fe05d9e206912ef6060204bb7fd6ab26271d2a9214c4a75db7baa
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"

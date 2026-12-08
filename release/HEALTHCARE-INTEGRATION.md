@@ -25,7 +25,7 @@ Live structure: 24 → 27 tables, 49 → 52 rules, 6 → 8 triggers, 28 → 31 f
 
 ## One further difference, not part of the integration
 
-`src/integrations/supabase/previewAuthStorage.ts` — a platform-generated sign-in helper used only on preview addresses. The platform rewrote one line of it on 8 Dec 2026 (commit `138ae98`: one character class in the pattern that recognises a preview address). No project work touched it, it cannot be edited by hand, and it has no effect on the published addresses. Pinned by checksum; owner confirmation requested on 8 Dec 2026 and **publication is held until it is given**.
+`src/integrations/supabase/previewAuthStorage.ts` — a platform-generated sign-in helper used only on preview addresses. The platform rewrote one line of it on 8 Dec 2026 (commit `138ae98`: one character class in the pattern that recognises a preview address). No project work touched it, it cannot be edited by hand, and it has no effect on the published addresses. Pinned by checksum; accepted by the owner on 8 Dec 2026, 16:46 UTC.
 
 ## Rollback
 
