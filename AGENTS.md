@@ -41,4 +41,4 @@
 - SP Hub home page (`/hub`) rules: `src/components/hub/AGENTS.md`. Why: folder-specific.
 - Folder rules: staging preview in `src/staging/AGENTS.md`; Healthcare V3 (candidates, acceptance, data files, roll-ups) in `src/lib/healthcare/AGENTS.md`. Why: folder-specific.
 
-- Receiver rules: `healthcare/candidate/AGENTS.md` (isolation).
+- Receiver rules: `healthcare/candidate/`.
