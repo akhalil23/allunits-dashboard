@@ -125,3 +125,5 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [ ] Production actions held for explicit approval: Hub SQL, receiver deployment/token-verification exception, production secret/Studio connection, frontend publication, first official activation and demonstration deactivation
 
 - [ ] Coordinated Studio-to-Hub deployment and first real delivery: waits on explicit production authorizations and Studio-side activation; final full regression and `/hub` compatibility gate before release.
+
+- [ ] LAU SAML sign-in: identity provider registered on the SP Hub backend on 8 Dec 2026 (no button, no account linking). Waits on the owner confirming this is the intended backend (Hub vs Reporting Studio), then the attribute specification and report for LAU IT.
