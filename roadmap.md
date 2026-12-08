@@ -123,8 +123,9 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Dashboard presentation updates: official publication labels, Action summaries, corrected/re-issued markers, "Not published" state for quarters lacking official publications, activation gate
 - [x] Isolated verification: access matrix, compatibility, bundle scan, browser checks, demonstration compatibility verified; published address HTTP 200 (no live signed-in acceptance claimed)
 - [x] SP Hub production deployment (owner authorization of 8 Dec 2026, 16:40 UTC): migrations 0005 and 0006 applied and verified, `healthcare-receiver` deployed (signature only, no user token), official mode off, demonstration dataset untouched; record `release/HEALTHCARE-INTEGRATION.md`, evidence in Files (`sp-hub-2.0/healthcare-integration-2026-12-08`)
-- [ ] Waiting on the owner: enter `HS_HUB_SIGNING_SECRET` in the secure form (same value in the Reporting Studio)
-- [ ] Publish the frontend after the release checks (platform-generated preview helper difference accepted by the owner, 8 Dec 16:46 UTC)
+- [x] `HS_HUB_SIGNING_SECRET` entered by the owner in the secure form (8 Dec); live receiver refuses unsigned, wrongly signed and user-token requests
+- [x] Frontend published on 8 Dec 2026 from `3f6f18b` after `delivery/run.sh` (33/33, 11/11, scan clean, 15/15), the staging scan and the protected-zone check passed; includes the SP Hub home page
+- [ ] Waiting on the owner: Reporting Studio side (same signing secret, receiver address, production environment), then the first official publication; signed-in live acceptance of the published site
 - [ ] Not authorized: first official activation (`hc_set_official_mode`) and demonstration deactivation
 
 - [ ] Coordinated Studio-to-Hub deployment and first real delivery: waits on explicit production authorizations and Studio-side activation; final full regression and `/hub` compatibility gate before release.
