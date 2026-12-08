@@ -1,4 +1,4 @@
--- UNAPPLIED pre-use rollback only. After acceptance, retain history and disable the reader or correct forward.
+-- Pre-use rollback only (tables applied 8 Dec 2026; also remove the healthcare-receiver function first). After acceptance, retain history and disable the reader or correct forward.
 BEGIN;
 DO $$ BEGIN IF EXISTS (SELECT 1 FROM public.hc_official_publications) THEN RAISE EXCEPTION 'Publications exist; correct forward, never delete history'; END IF; END $$;
 DROP FUNCTION public.hc_receive_official_publication(jsonb,text);

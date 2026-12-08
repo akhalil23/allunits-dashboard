@@ -16,7 +16,7 @@
 ## Security hardening staging (SP Hub 2.0 Phase 1)
 
 - Step A is live; `security/phase1/candidate/` is the record of what was deployed. Changes still awaiting approval (`candidate-sign-in/`, any later phase) stay under `security/` mirroring real paths with database scripts unapplied, never in `supabase/functions`, `src` or a migration; the one exception is `src/staging/`. Why: saved functions and migrations reach the one live backend.
-- Every backend function resolves the caller through `supabase/functions/_shared/authz.ts` and lists the roles it serves; source fetchers accept only the service key. Why: the live access matrix was verified against exactly this rule.
+- Every backend function except the signature-authenticated machine endpoint `healthcare-receiver` resolves the caller through `supabase/functions/_shared/authz.ts` and lists the roles it serves; source fetchers accept only the service key. Why: the live access matrix was verified against exactly this rule.
 - Never restore the pre-Step-A function versions or the retired `dashboard-login`/`seed-*` functions as a rollback; correct forward. Why: both reopen closed gaps or fixed credentials.
 - Compare production structure with `supabase/tests/authorization/fingerprint.sql` before a backend deployment. Why: candidates are tested against a reconstruction of that structure.
 - Authorization tests run only against the local stack in `supabase/tests/authorization` (structure export, synthetic accounts, outbound requests blocked). Why: preview shares the production backend, so it is not an isolated environment.

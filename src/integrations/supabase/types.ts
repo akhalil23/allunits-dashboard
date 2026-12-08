@@ -347,6 +347,25 @@ export type Database = {
         }
         Relationships: []
       }
+      hc_integration_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       hc_kpis: {
         Row: {
           created_at: string
@@ -408,6 +427,58 @@ export type Database = {
           },
         ]
       }
+      hc_official_publications: {
+        Row: {
+          checksum: string
+          created_at: string
+          environment: string
+          id: string
+          idempotency_key: string
+          is_current: boolean
+          is_superseded: boolean
+          payload: NonNullable<Json>
+          period_key: string
+          published_at: string
+          raw_canonical_body: string
+          raw_sha256: string
+          reissue_reason: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          checksum: string
+          created_at?: string
+          environment: string
+          id?: string
+          idempotency_key: string
+          is_current?: boolean
+          is_superseded?: boolean
+          payload: NonNullable<Json>
+          period_key: string
+          published_at: string
+          raw_canonical_body: string
+          raw_sha256: string
+          reissue_reason?: string | null
+          version: number
+        }
+        Update: {
+          checksum?: string
+          created_at?: string
+          environment?: string
+          id?: string
+          idempotency_key?: string
+          is_current?: boolean
+          is_superseded?: boolean
+          payload?: NonNullable<Json>
+          period_key?: string
+          published_at?: string
+          raw_canonical_body?: string
+          raw_sha256?: string
+          reissue_reason?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       hc_periods: {
         Row: {
           code: string
@@ -427,6 +498,43 @@ export type Database = {
           is_current?: boolean
           label?: string
           sort_order?: number
+        }
+        Relationships: []
+      }
+      hc_publication_receipts: {
+        Row: {
+          checksum: string | null
+          code: string | null
+          environment: string | null
+          id: string
+          idempotency_key: string
+          reason: string | null
+          received_at: string
+          status: string
+          version: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          checksum?: string | null
+          code?: string | null
+          environment?: string | null
+          id?: string
+          idempotency_key: string
+          reason?: string | null
+          received_at?: string
+          status: string
+          version?: number | null
+        }
+        Update: {
+          checksum?: string | null
+          code?: string | null
+          environment?: string | null
+          id?: string
+          idempotency_key?: string
+          reason?: string | null
+          received_at?: string
+          status?: string
+          version?: number | null
         }
         Relationships: []
       }
@@ -1139,6 +1247,19 @@ export type Database = {
       }
       hc_can_read: { Args: { _user_id: string }; Returns: boolean }
       hc_can_write: { Args: { _user_id: string }; Returns: boolean }
+      hc_receive_official_publication: {
+        Args: { p_payload: Json; p_raw_body: string }
+        Returns: Json
+      }
+      hc_set_official_mode: {
+        Args: {
+          p_checksum: string
+          p_enable: boolean
+          p_key: string
+          p_reason: string
+        }
+        Returns: boolean
+      }
       snapshot_active_publication: {
         Args: Record<PropertyKey, never>
         Returns: Json

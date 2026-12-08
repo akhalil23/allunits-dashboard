@@ -1,6 +1,6 @@
 # Unapplied official Healthcare receiver
 
-No production deployment or activation is authorized. Database candidate: `database/02_hc_official_publications.sql`; function candidate: `supabase/functions/healthcare-receiver/`.
+Deployed to the live backend on 8 Dec 2026 with official mode off (record: `release/HEALTHCARE-INTEGRATION.md`); activation is not authorized. Database candidate: `database/02_hc_official_publications.sql`; function candidate: `supabase/functions/healthcare-receiver/`.
 
 `bun install --cwd healthcare/candidate --frozen-lockfile`, then `bun scripts/healthcare/integration/derive.ts` regenerates the deployable validator/receiver bundle. Run `scripts/healthcare/integration/run.sh` after the synthetic credential and access templates are available locally. Tests never need production credentials.
 

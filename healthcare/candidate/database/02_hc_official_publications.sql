@@ -1,4 +1,4 @@
--- UNAPPLIED, additive Healthcare-only candidate. Production approval required.
+-- APPLIED 8 Dec 2026 as migration 0005 (owner authorization); kept as the tested source. Do not re-run.
 BEGIN;
 CREATE TABLE public.hc_official_publications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), period_key text NOT NULL CHECK (period_key ~ '^[0-9]{4}-Q[1-4]$'),

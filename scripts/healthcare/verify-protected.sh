@@ -21,11 +21,16 @@ OUTSIDE=$(printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Ev "$OPEN")
 #  - owner decision of 6 Dec 2026 (10:15 UTC): the SP Hub home page, frontend navigation and routing only (one
 #    route, the /hub rule and the administrator's landing, one Admin Panel menu entry, three new files, their tests);
 #    record: release/SP-HUB-HOME.md.
+#  - owner authorization of 8 Dec 2026 (16:40 UTC): the Healthcare integration backend (two additive migrations with
+#    their snapshots and journal entries, the regenerated type description, the healthcare-receiver function and its
+#    one settings block); record: release/HEALTHCARE-INTEGRATION.md.
+#  - platform-generated preview sign-in helper rewritten by the platform on 8 Dec 2026 (one line, commit 138ae98);
+#    same record; owner confirmation requested before publication.
 EXCEPTIONS="src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
 drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f
 drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
-drizzle/migrations/meta/_journal.json bdadc7789a7576851d8ed41b35621f08ba96c3cc92db3cf4a62cf10c5f4fac05
-src/integrations/supabase/types.ts 64dad90f9a0d0730842aeff418db2f5240cb4d59a3be9a0aecb90b33ac0b9a1c
+drizzle/migrations/meta/_journal.json df2d95b8eaecbff7d5da3e676e7b79fc2f8e7f9de95e481b2b00df4e723ffc8d
+src/integrations/supabase/types.ts 8f7de4cc2dcd0d983a408118071fddb2098bd005449b11ae0022941d00e6da6e
 src/lib/route-access.ts dab54d199655b9b6ed37909e4a98d99ca78ba1e60db2c67150d3da6a7568fc1b
 src/App.tsx c89854df12ffb4b290f7fb0c5c925808b9454ca7839a4a68b327cce50c36fdb3
 src/pages/AdminPanel.tsx ebcb09fa8b828b361de41ad2ee5f5fdaf3eae0efa2376fd24d4e93c393b5d658
@@ -33,7 +38,15 @@ src/pages/Hub.tsx 0cb699567b7967a61314c54506ac753402e42840ded8b735fe444dd1573fe5
 src/components/hub/HubParts.tsx f336d5565f8305bade48674538a25f5b8282918e9c911f92ff596b2350430b18
 src/lib/hub-destinations.ts 9ad85168dc815cbd1bcfea00064e38cf5136c4a55fad5bf2dca70619177b9132
 src/test/route-access.test.ts dca85ea105c686dbc546d83a048da5066e04fd89f89b5437c45fc9b9adc61336
-src/test/hub-destinations.test.ts 84fadb37c84cc7a250d660c827f63981677046a8eb738e0cca5595477782b56c"
+src/test/hub-destinations.test.ts 84fadb37c84cc7a250d660c827f63981677046a8eb738e0cca5595477782b56c
+drizzle/migrations/0005_hc_official_publications.sql cbe59069358c7fd607b073788220ed724a3908bb431c7b59fd0c924a0194d208
+drizzle/migrations/meta/0005_snapshot.json 0eda52bdc3a4666dd2e86314f2b59f7540a7df29e65d75ed9b1df9cb708b2400
+drizzle/migrations/0006_hc_official_privileges.sql 6cab1f082fe492588819b779e012567225b8b5fe4bc3e18e932f07ec133ad990
+drizzle/migrations/meta/0006_snapshot.json f65a6e9d9f8db7ac79535de1377a5483907d6e31577d0987d724a395e3f4b20a
+src/integrations/supabase/previewAuthStorage.ts 921e2a7f51544848ab4af2836fe5178403126ac134ae83d63d83e221ed95eedc
+supabase/config.toml 6d067058d6b4cce87cc32698da84e74f0db3a5db6e5e1cf678499fe6473ea8ec
+supabase/functions/healthcare-receiver/index.ts b1aa3650adff6f49e07fb5a1881a09cb6f30de70c0c0ccf33b9046612674855f
+supabase/functions/healthcare-receiver/_shared/logic.ts 6cff247887ffbf9aae0c75e69815f52b6d31a540d7e0c9962f7d41d972f4e662"
 EXC_COUNT=0
 while read -r EXC_PATH EXC_SHA256; do
   if printf '%s\n' "$OUTSIDE" | grep -qxF "$EXC_PATH" && [ "$(sha256sum "$EXC_PATH" 2>/dev/null | cut -d' ' -f1)" = "$EXC_SHA256" ]; then
@@ -42,9 +55,10 @@ while read -r EXC_PATH EXC_SHA256; do
 done <<EOF_EXC
 $EXCEPTIONS
 EOF_EXC
-EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized exception(s) pinned by checksum (analysis page; dataset table migration and its generated type description; SP Hub home page)"
+EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized exception(s) pinned by checksum (analysis page; dataset table migration and its generated type description; SP Hub home page; Healthcare integration backend)"
 
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
+release/HEALTHCARE-INTEGRATION.md 7fe13be4f22926bab2ab29f7ca6c5edb725d1a18167e7672fc1b34958ccb316f
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
 release/SP-HUB-HOME.md 5ff73f5ede9fe05d9e206912ef6060204bb7fd6ab26271d2a9214c4a75db7baa
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
