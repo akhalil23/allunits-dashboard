@@ -131,3 +131,8 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [ ] Coordinated Studio-to-Hub deployment and first real delivery: waits on explicit production authorizations and Studio-side activation; final full regression and `/hub` compatibility gate before release.
 
 - [ ] LAU SAML sign-in: identity provider registered on the SP Hub backend on 8 Dec 2026 (no button, no account linking). Waits on the owner confirming this is the intended backend (Hub vs Reporting Studio), then the attribute specification and report for LAU IT.
+
+## Healthcare Hub landing correction (owner request, 8 Dec 2026 17:28 UTC)
+- [x] Reuse /hub Healthcare workspace as the post-login Healthcare Hub; preserve dashboard bookmarks and direct Studio links
+- [x] Verify targeted navigation and permission regressions; record and pin the approved frontend-only exception
+- [x] Not published; publication remains separate; no authentication, backend, official-mode or frozen candidate change

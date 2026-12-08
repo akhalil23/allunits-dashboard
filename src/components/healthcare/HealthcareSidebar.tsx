@@ -47,7 +47,7 @@ export default function HealthcareSidebar({ activeTab, onTabChange }: Props) {
 
   const navItems = [
     // SP Hub home page: the way back to the workspaces this account may open.
-    { id: 'hub' as const, label: 'SP Hub', icon: Home, hint: 'Back to the SP Hub home page' as string | undefined, active: false, onClick: () => navigate('/hub') },
+    { id: 'hub' as const, label: 'Healthcare Hub', icon: Home, hint: 'Back to Healthcare Hub' as string | undefined, active: false, onClick: () => navigate('/hub?workspace=healthcare') },
     ...tabs.map(t => ({ ...t, hint: undefined as string | undefined, active: activeTab === t.id, onClick: () => { onTabChange(t.id); setDrawerOpen(false); } })),
     // Separate application, own sign-in: opened in a new window, nothing is passed to it.
     { id: 'studio' as const, label: 'Reporting Studio ↗', icon: ExternalLink, hint: REPORTING_STUDIO_NOTE, active: false, onClick: () => { openReportingStudio(); setDrawerOpen(false); } },

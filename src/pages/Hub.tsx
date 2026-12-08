@@ -20,7 +20,7 @@ export default function Hub() {
   const workspaces = hubWorkspaces(all);
   const asked = params.get('workspace');
   // A workspace is shown on its own only when this account has something to open in it.
-  const focus = workspaces.find((w) => w === asked) ?? null;
+  const focus = workspaces.find((w) => w === asked) ?? (workspaces.length === 1 && workspaces[0] === 'healthcare' ? 'healthcare' : null);
   const uni = all.filter((d) => d.workspace === 'university');
   const hc = all.filter((d) => d.workspace === 'healthcare');
   const admin = all.filter((d) => d.section === 'administration');
@@ -38,7 +38,7 @@ export default function Hub() {
           <Link to="/hub" className="flex items-center gap-3 min-w-0">
             <img src={lauLogo} alt="Lebanese American University" className="h-8 sm:h-9 w-auto shrink-0" />
             <div className="min-w-0 border-l border-white/25 pl-3 shrink-0">
-              <p className="font-display font-semibold text-white leading-tight whitespace-nowrap">SP Hub</p>
+              <p className="font-display font-semibold text-white leading-tight whitespace-nowrap">{focus === 'healthcare' ? 'Healthcare Hub' : 'SP Hub'}</p>
               <p className="hidden sm:block text-[11px] uppercase tracking-[0.18em] text-white/60">Strategic Planning</p>
             </div>
           </Link>
@@ -57,8 +57,8 @@ export default function Hub() {
               <ChevronRight className="w-3 h-3" aria-hidden />
               <span className="text-foreground/90">{focus === 'healthcare' ? 'Healthcare' : 'University'}</span>
             </nav>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-2">{focus === 'healthcare' ? 'Healthcare Strategic Plan' : 'University Strategic Plan'}</h1>
-            <p className="text-sm text-muted-foreground mt-1">{focus === 'healthcare' ? 'Follow the plan on the dashboard; report on it in the Reporting Studio.' : 'Dashboards built from each month’s published figures.'}</p>
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-2">{focus === 'healthcare' ? 'Healthcare Hub' : 'University Strategic Plan'}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{focus === 'healthcare' ? 'Healthcare Strategic Plan' : 'Dashboards built from each month’s published figures.'}</p>
           </div>
         ) : (
           <div>

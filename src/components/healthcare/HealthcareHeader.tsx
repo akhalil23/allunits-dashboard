@@ -29,7 +29,7 @@ export default function HealthcareHeader({ title, subtitle, view }: { title: str
           <nav aria-label="You are here" className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground mb-0.5">
             <Link to="/hub" className="hover:text-foreground hover:underline">SP Hub</Link>
             <span aria-hidden>›</span>
-            <Link to="/hub?workspace=healthcare" className="hover:text-foreground hover:underline">Healthcare</Link>
+            <Link to="/hub?workspace=healthcare" className="hover:text-foreground hover:underline">Healthcare Hub</Link>
             <span aria-hidden>›</span>
             <span className="text-foreground/80">Dashboard</span>
           </nav>

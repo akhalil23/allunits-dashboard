@@ -36,7 +36,7 @@ describe("page access is allow-listed per role", () => {
     expect(decideAccess(r("board_member"), "/")).toEqual({ type: "redirect", to: "/university" });
     expect(decideAccess(r("pillar_champion"), "/")).toEqual({ type: "redirect", to: "/pillars" });
     expect(decideAccess(r("unit_user", "SON"), "/")).toEqual({ type: "redirect", to: "/units/SON" });
-    expect(decideAccess(r("healthcare_viewer"), "/")).toEqual({ type: "redirect", to: "/healthcare" });
+    expect(decideAccess(r("healthcare_viewer"), "/")).toEqual({ type: "redirect", to: "/hub?workspace=healthcare" });
   });
 });
 
@@ -81,7 +81,14 @@ describe("SP Hub home page", () => {
   it("opens no other address under or beside it", () => {
     for (const p of ["/hub/access", "/hub2", "/hubs"]) expect(decideAccess(r("healthcare_viewer"), p)).toEqual({ type: "redirect", to: "/healthcare" });
   });
-  it("only the administrator starts there; single-purpose accounts keep their direct landing", () => {
-    for (const role of ROLES.filter((x) => x !== "admin")) expect(decideAccess(r(role), "/")).toEqual({ type: "redirect", to: homeFor(r(role)) });
+  for (const role of ["healthcare_admin", "healthcare_executive", "healthcare_viewer"]) {
+    it(`${role} starts at Healthcare Hub without losing direct dashboard access`, () => {
+      expect(decideAccess(r(role), "/")).toEqual({ type: "redirect", to: "/hub?workspace=healthcare" });
+      expect(decideAccess(r(role), "/healthcare")).toEqual({ type: "allow" });
+      expect(homeFor(r(role))).toBe("/healthcare");
+    });
+  }
+  it("other single-purpose accounts keep their direct landing", () => {
+    for (const role of ["university_viewer", "board_member", "pillar_champion"]) expect(decideAccess(r(role), "/")).toEqual({ type: "redirect", to: homeFor(r(role)) });
   });
 });

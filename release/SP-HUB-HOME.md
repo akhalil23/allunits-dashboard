@@ -53,3 +53,14 @@ Administrators land on the SP Hub home page; single-purpose users keep their dir
 Healthcare workspace gives access to Dashboard V3 and the Reporting Studio; cross-application links open in a new
 window; the Reporting Studio's return navigation was implemented separately in that project. Publication authorized
 on condition that `scripts/healthcare/delivery/run.sh` passes.
+
+## Healthcare Hub landing correction (owner request, 8 December 2026, 17:28 UTC)
+
+Healthcare accounts, including SPH (Healthcare executive), now start at `/hub?workspace=healthcare`, titled
+Healthcare Hub, with Dashboard V3 and Reporting Studio choices. Healthcare-only accounts also see this workspace
+when opening `/hub`. Other account landings, direct `/healthcare` bookmarks and all page permissions are unchanged.
+The dashboard's Hub link returns to this workspace; its direct Studio link is retained. No new route, authentication,
+backend, data-source, credential or Phase 2 change; no publication authorized by this correction.
+The frozen overlays remain unchanged; their pre-cut-over compatibility gate must retain this Healthcare landing
+as well as the existing single `/hub` route. Targeted route/destination tests and signed-in navigation are checked
+for this correction; the full release/delivery gate remains mandatory before a separately authorized publication.

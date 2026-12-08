@@ -27,11 +27,12 @@ export function homeFor(userRole: UserRole): string | null {
 }
 
 /**
- * Where a person arrives after signing in. An account with one purpose goes straight to its own page;
- * the administrator, the only account that reaches both workspaces today, starts at the SP Hub home page.
+ * Healthcare accounts choose their application at Healthcare Hub; other single-purpose accounts keep
+ * their direct landing. The administrator starts at the SP Hub home page.
  */
 export function landingFor(userRole: UserRole): string | null {
   const home = homeFor(userRole);
+  if (home === '/healthcare') return `${HUB}?workspace=healthcare`;
   return home && userRole.role === 'admin' ? HUB : home;
 }
 

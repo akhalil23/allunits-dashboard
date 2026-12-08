@@ -20,7 +20,7 @@ OUTSIDE=$(printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Ev "$OPEN")
 #    (37 added lines, nothing else).
 #  - owner decision of 6 Dec 2026 (10:15 UTC): the SP Hub home page, frontend navigation and routing only (one
 #    route, the /hub rule and the administrator's landing, one Admin Panel menu entry, three new files, their tests);
-#    record: release/SP-HUB-HOME.md.
+#    record: release/SP-HUB-HOME.md; Healthcare landing/title correction authorized 8 Dec 17:28 UTC.
 #  - owner authorization of 8 Dec 2026 (16:40 UTC): the Healthcare integration backend (two additive migrations with
 #    their snapshots and journal entries, the regenerated type description, the healthcare-receiver function and its
 #    one settings block); record: release/HEALTHCARE-INTEGRATION.md.
@@ -31,13 +31,13 @@ drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf
 drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
 drizzle/migrations/meta/_journal.json df2d95b8eaecbff7d5da3e676e7b79fc2f8e7f9de95e481b2b00df4e723ffc8d
 src/integrations/supabase/types.ts 8f7de4cc2dcd0d983a408118071fddb2098bd005449b11ae0022941d00e6da6e
-src/lib/route-access.ts dab54d199655b9b6ed37909e4a98d99ca78ba1e60db2c67150d3da6a7568fc1b
+src/lib/route-access.ts 63423f13d8cb3446410748139c3b72138625797429e0eb2bce3619095bc95694
 src/App.tsx c89854df12ffb4b290f7fb0c5c925808b9454ca7839a4a68b327cce50c36fdb3
 src/pages/AdminPanel.tsx ebcb09fa8b828b361de41ad2ee5f5fdaf3eae0efa2376fd24d4e93c393b5d658
-src/pages/Hub.tsx 0cb699567b7967a61314c54506ac753402e42840ded8b735fe444dd1573fe56a
+src/pages/Hub.tsx 2c72bdcef62e1d1cc895c21e027f16ff32ed369aa9b0c585e4dd4a1682a3884b
 src/components/hub/HubParts.tsx f336d5565f8305bade48674538a25f5b8282918e9c911f92ff596b2350430b18
 src/lib/hub-destinations.ts 9ad85168dc815cbd1bcfea00064e38cf5136c4a55fad5bf2dca70619177b9132
-src/test/route-access.test.ts dca85ea105c686dbc546d83a048da5066e04fd89f89b5437c45fc9b9adc61336
+src/test/route-access.test.ts ec541c110b4411eb5d55e6bf9c92d3263c79dc94b91f5d2f88793178104382ed
 src/test/hub-destinations.test.ts 84fadb37c84cc7a250d660c827f63981677046a8eb738e0cca5595477782b56c
 drizzle/migrations/0005_hc_official_publications.sql cbe59069358c7fd607b073788220ed724a3908bb431c7b59fd0c924a0194d208
 drizzle/migrations/meta/0005_snapshot.json 0eda52bdc3a4666dd2e86314f2b59f7540a7df29e65d75ed9b1df9cb708b2400
@@ -60,7 +60,7 @@ EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized excepti
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
 release/HEALTHCARE-INTEGRATION.md cde1f78723b80f562b2c019ec28182badd67c362c676b94e5594c464c9733f22
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
-release/SP-HUB-HOME.md 5ff73f5ede9fe05d9e206912ef6060204bb7fd6ab26271d2a9214c4a75db7baa
+release/SP-HUB-HOME.md 6a11c049ec53b626fabcb4d602d518bc1d094d0803e20b2b3d41297398ecbf96
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
 RELEASE_BAD=""
 REL_FILES=$( { git ls-files -- release; git ls-files --others --exclude-standard -- release; } | sort -u | grep -v '^$')
