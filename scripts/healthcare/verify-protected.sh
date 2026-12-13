@@ -34,7 +34,7 @@ src/integrations/supabase/types.ts 8f7de4cc2dcd0d983a408118071fddb2098bd005449b1
 src/lib/route-access.ts 63423f13d8cb3446410748139c3b72138625797429e0eb2bce3619095bc95694
 src/App.tsx c89854df12ffb4b290f7fb0c5c925808b9454ca7839a4a68b327cce50c36fdb3
 src/pages/AdminPanel.tsx ebcb09fa8b828b361de41ad2ee5f5fdaf3eae0efa2376fd24d4e93c393b5d658
-src/pages/Hub.tsx 2c72bdcef62e1d1cc895c21e027f16ff32ed369aa9b0c585e4dd4a1682a3884b
+src/pages/Hub.tsx d372c64da5b6082162a4e09b3738da734cc6d9c2dcfeb5e90adb41230e50025b
 src/components/hub/HubParts.tsx f336d5565f8305bade48674538a25f5b8282918e9c911f92ff596b2350430b18
 src/lib/hub-destinations.ts 9ad85168dc815cbd1bcfea00064e38cf5136c4a55fad5bf2dca70619177b9132
 src/test/route-access.test.ts ec541c110b4411eb5d55e6bf9c92d3263c79dc94b91f5d2f88793178104382ed
@@ -60,7 +60,7 @@ EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized excepti
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
 release/HEALTHCARE-INTEGRATION.md cde1f78723b80f562b2c019ec28182badd67c362c676b94e5594c464c9733f22
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
-release/SP-HUB-HOME.md 6a11c049ec53b626fabcb4d602d518bc1d094d0803e20b2b3d41297398ecbf96
+release/SP-HUB-HOME.md 0328fa2b0383ae15d87824199087f20d241ecb398b528248a8ad3bd13767480f
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
 RELEASE_BAD=""
 REL_FILES=$( { git ls-files -- release; git ls-files --others --exclude-standard -- release; } | sort -u | grep -v '^$')

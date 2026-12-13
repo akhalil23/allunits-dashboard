@@ -1,0 +1,102 @@
+.healthcare-hub {
+  --background: 0 0% 100%;
+  --foreground: 180 20% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 180 20% 12%;
+  --primary: 161 100% 20%;
+  --primary-foreground: 0 0% 100%;
+  --muted-foreground: 180 7% 38%;
+  --border: 174 15% 85%;
+  --hub-shadow: 0 12px 32px hsl(161 40% 15% / 0.08);
+  --hub-reporting: 195 65% 30%;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.healthcare-hub > header {
+  background: hsl(var(--primary)) !important;
+}
+
+.healthcare-hub main {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.healthcare-hub h1 {
+  font-size: 2.5rem;
+  line-height: 1.2;
+  margin-top: 1rem;
+  color: hsl(var(--primary));
+}
+
+.healthcare-hub [data-testid="hub-ws-healthcare"] {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.healthcare-hub [data-testid="hub-ws-healthcare"] > div:first-child {
+  background: transparent !important;
+  padding: 1.5rem 0;
+  border-bottom: 0;
+}
+
+.healthcare-hub [data-testid="hub-ws-healthcare"] > div:first-child > div:first-child {
+  background: hsl(var(--primary) / 0.08);
+  border-color: hsl(var(--primary) / 0.15);
+  color: hsl(var(--primary));
+}
+
+.healthcare-hub [data-testid="hub-ws-healthcare"] > div:first-child svg {
+  color: hsl(var(--primary));
+}
+
+.healthcare-hub [data-testid="hub-ws-healthcare"] > div:last-child {
+  padding: 0;
+}
+
+.healthcare-hub [data-testid="hub-dest-h-dash"],
+.healthcare-hub [data-testid="hub-dest-h-studio"] {
+  border-radius: 8px;
+  border-top: 4px solid hsl(var(--primary));
+  padding: 2rem;
+  min-height: 260px;
+  box-shadow: var(--hub-shadow);
+  background: hsl(var(--card));
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.healthcare-hub [data-testid="hub-dest-h-studio"] {
+  --primary: var(--hub-reporting);
+}
+
+.healthcare-hub [data-testid="hub-dest-h-dash"] h3,
+.healthcare-hub [data-testid="hub-dest-h-studio"] h3 {
+  font-size: 1.25rem;
+}
+
+.healthcare-hub [data-testid="hub-dest-h-studio"] > p:last-of-type {
+  color: hsl(var(--muted-foreground));
+}
+
+.healthcare-hub [data-testid="hub-dest-h-dash"] > span,
+.healthcare-hub [data-testid="hub-dest-h-studio"] > span {
+  color: hsl(var(--primary));
+  padding-top: 1rem;
+  border-top: 1px solid hsl(var(--border));
+}
+
+@media (max-width: 640px) {
+  .healthcare-hub main { padding-top: 1.75rem; }
+  .healthcare-hub h1 { font-size: 2rem; }
+  .healthcare-hub [data-testid="hub-dest-h-dash"],
+  .healthcare-hub [data-testid="hub-dest-h-studio"] {
+    padding: 1.5rem;
+    min-height: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .healthcare-hub a { transition: none; }
+}

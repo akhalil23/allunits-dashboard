@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/use-user-role';
 import { hubDestinations, hubWorkspaces } from '@/lib/hub-destinations';
 import { FeatureCard, Tile, WorkspaceCard, WorkspaceColumns } from '@/components/hub/HubParts';
+import '@/components/healthcare/healthcare-hub.css';
 
 const OPEN_WORKSPACE = 'inline-flex items-center gap-1 rounded-md border border-white/25 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/10 transition-colors';
 
@@ -32,7 +33,7 @@ export default function Hub() {
   const showHc = hc.length > 0 && focus !== 'university';
 
   return (
-    <div className="dark min-h-screen bg-background text-foreground font-body" data-testid="hub-home">
+    <div className={`${focus === 'healthcare' ? 'healthcare-hub' : 'dark'} min-h-screen bg-background text-foreground font-body`} data-testid="hub-home">
       <header className="border-b border-border" style={{ background: 'linear-gradient(120deg, hsl(161 100% 14%), hsl(161 100% 20%) 55%, hsl(174 40% 22%))' }}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
           <Link to="/hub" className="flex items-center gap-3 min-w-0">

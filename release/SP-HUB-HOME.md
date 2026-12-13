@@ -64,3 +64,10 @@ backend, data-source, credential or Phase 2 change; no publication authorized by
 The frozen overlays remain unchanged; their pre-cut-over compatibility gate must retain this Healthcare landing
 as well as the existing single `/hub` route. Targeted route/destination tests and signed-in navigation are checked
 for this correction; the full release/delivery gate remains mandatory before a separately authorized publication.
+
+## Healthcare Hub appearance (owner request, 13 December 2026)
+
+The Healthcare-focused home uses a white background, LAU-green heading and dashboard accent, a contrasting
+Reporting Studio accent, and two prominent destination cards. Styles are scoped to the Healthcare Hub only;
+University workspaces, access, navigation, authentication and data delivery are unchanged. The Hub page's new
+checksum is pinned in the protected-zone check. Publication remains separately authorized.
