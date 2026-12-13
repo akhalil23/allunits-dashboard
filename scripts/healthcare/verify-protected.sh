@@ -28,6 +28,7 @@ OUTSIDE=$(printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Ev "$OPEN")
 #    procedure with one condition changed, regenerated receiver logic); same record, addendum of 13 Dec.
 #  - platform-generated preview sign-in helper rewritten by the platform on 8 Dec 2026 (one line, commit 138ae98);
 #    same record; accepted by the owner on 8 Dec 2026 (16:46 UTC).
+#    Rewritten again by the platform on 13 Dec 2026 (commit 852dbba); accepted by the owner on 13 Dec 2026 (10:20 UTC).
 EXCEPTIONS="src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
 drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f
 drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
@@ -48,7 +49,7 @@ drizzle/migrations/0006_hc_official_privileges.sql 6cab1f082fe492588819b779e0125
 drizzle/migrations/meta/0006_snapshot.json f65a6e9d9f8db7ac79535de1377a5483907d6e31577d0987d724a395e3f4b20a
 drizzle/migrations/0007_hc_official_open_periods.sql b7d1b754a17de9303f2983e3dc3c8b4bb8e8460dcd27d2bb09e52f2738c38e99
 drizzle/migrations/meta/0007_snapshot.json d4b3451fb6e5f9ca7fce302eaf892043709458c61c2debda601ba4e2a68e782c
-src/integrations/supabase/previewAuthStorage.ts 921e2a7f51544848ab4af2836fe5178403126ac134ae83d63d83e221ed95eedc
+src/integrations/supabase/previewAuthStorage.ts 0855688980acece5ecb074d6a9eb3d22f6b0ce0789ee403089569a6cfdd8f564
 supabase/config.toml 6d067058d6b4cce87cc32698da84e74f0db3a5db6e5e1cf678499fe6473ea8ec
 supabase/functions/healthcare-receiver/index.ts b1aa3650adff6f49e07fb5a1881a09cb6f30de70c0c0ccf33b9046612674855f
 supabase/functions/healthcare-receiver/_shared/logic.ts 6639be3379bbd124d662d0614bab4d661d51414ffc19e4de5c882bbaa2743500"
@@ -63,7 +64,7 @@ EOF_EXC
 EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized exception(s) pinned by checksum (analysis page; dataset table migration and its generated type description; SP Hub home page; Healthcare integration backend)"
 
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
-release/HEALTHCARE-INTEGRATION.md 3e76018857e5d4181d47404dd4a373888b04706d740508aba975d5ffd91aa469
+release/HEALTHCARE-INTEGRATION.md 44ecfe2c675a445dd8fa2f2be3306acf90b61e841b06443eb546a4806a012759
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
 release/SP-HUB-HOME.md 0328fa2b0383ae15d87824199087f20d241ecb398b528248a8ad3bd13767480f
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
