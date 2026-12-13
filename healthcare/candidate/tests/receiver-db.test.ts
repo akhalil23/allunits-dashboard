@@ -103,6 +103,14 @@ describe.skipIf(process.env.HC_INTEGRATION_DB !== '1')('Receiver against the iso
     expect(()=>sql('SET ROLE anon; SELECT * FROM hc_official_publications')).toThrow();
     sql(asService(`SELECT hc_set_official_mode(false,NULL,NULL,'Isolated access check complete')`));
   });
+  it('the database accepts an open quarter and refuses a quarter that has not opened', () => {
+    const call=(e:PeriodEnvelope)=>{ const raw=canonicalStringify(e); return JSON.parse(sql(asService(`SELECT hc_receive_official_publication(${quote(raw)}::jsonb,${quote(raw)})`)).split('\n').at(-1)!); };
+    const upcoming=version(6,8); upcoming.period.institutionalState='not_open';
+    expect(call(upcoming)).toMatchObject({status:'refused',code:'invalid_publication'});
+    const open=version(6,8); open.period.institutionalState='open';
+    expect(call(open)).toMatchObject({status:'accepted',version:6});
+    expect(sql('SELECT version FROM hc_official_publications WHERE is_current')).toBe('6');
+  });
   it('bounded stream refuses over 5 MB without signature or storage work', async () => {
     let called=false; const huge=new Request('http://localhost/receiver',{method:'POST',body:' '.repeat(5242881)});
     const response=await handlePublicationRequest(huge,config,{accept:async()=>{called=true; return {};}});

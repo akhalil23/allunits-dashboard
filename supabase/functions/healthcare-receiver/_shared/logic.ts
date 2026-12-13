@@ -246,7 +246,7 @@ function validateEnvelope(payload) {
     if (e.publication.id !== `studio:${e.period.key}:v${e.publication.version}`) out.push("official publication identity mismatch");
     if (e.publication.publishedBy !== "Reporting Studio Admin") out.push("official publisher must be anonymized");
     if (e.publication.version === 1 && e.publication.reissueReason !== null) out.push("version 1 cannot carry a correction reason");
-    if (e.period.reportingMode !== "structured" || e.period.institutionalState !== "closed") out.push("official period must be closed and structured");
+    if (e.period.reportingMode !== "structured" || !["open", "closed"].includes(e.period.institutionalState)) out.push("official period must be open or closed, and structured");
     if (e.structureAsOf !== e.publication.publishedAt) out.push("structure must be captured at publication");
   }
   const pub = e.publication;

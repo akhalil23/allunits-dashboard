@@ -34,3 +34,14 @@ Before any publication is accepted: remove the `healthcare-receiver` function an
 ## Carry forward
 
 The credential safeguards and Phase 2 candidates predate these objects. Before either is deployed: keep Healthcare read access and the administrator's receipt permission on the three tables, give `healthcare-receiver` its place in the function inventory as the one signature-authenticated machine endpoint, regenerate the cut-over copies and re-run the full regression (same gate as `release/SP-HUB-HOME.md`).
+
+## Addendum, 13 December 2026
+
+- 09:47 UTC: the Reporting Studio delivered `2026-Q3#v1`; the live receiver accepted it. 09:52 UTC: the owner authorized official mode, switched on with `hc_set_official_mode` for that publication. The demonstration files stay stored and inactive in presentation only.
+- 10:11 UTC, owner decision: the dashboard follows reporting progress live, so a quarter may be published while it is still open, automatically each time an update is submitted in the Studio. Changes on this side, all limited to the period-state rule (`open` or `closed`; a quarter that has not opened is still refused):
+  - Migration `0007_hc_official_open_periods` replaces `hc_receive_official_publication` with one condition changed (source: `healthcare/candidate/database/04_hc_official_open_periods.sql`). No table, data, rule or privilege changed; visitors and signed-in users still cannot call it.
+  - Function `healthcare-receiver` redeployed with the regenerated `_shared/logic.ts` (same one-rule change in the shared validator).
+  - Dashboard: the same validator in the reader, an "In progress" mark on an open quarter, and the Guide wording. Not published by this record.
+- Verified in isolation before applying: receiver fixtures 15/15, isolated database suite 24/24 (open accepted, not-opened refused), delivery and contract tests 67 passed. Live afterwards: official mode on, `2026-Q3 v1` current, 2 demonstration files, 110 accounts and roles, unsigned request refused.
+- Order that matters: the published dashboard must carry the relaxed validator before the Studio sends an open quarter; an older published build refuses official data it considers invalid and shows no figures.
+- Rollback: re-create the function from script 02 and redeploy the previous receiver; publications already accepted stay (history is immutable), so correct forward with a closed-quarter version.

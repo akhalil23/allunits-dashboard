@@ -29,7 +29,7 @@ export default function DataRibbon({ env, compact }: { env: PeriodEnvelope | nul
       <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2.5 py-1.5 text-[11px] text-foreground ${isOfficial ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-amber-500/50 bg-amber-500/10'}`} data-testid="hc-ribbon-compact">
         {isOfficial ? <OfficialMark /> : <SyntheticMark />}
         <span className="text-muted-foreground">
-          {isOfficial ? `Official Reporting Studio publication${env ? ` · ${env.period.label} · v${env.publication.version}` : ''}` : `Reported results are illustrative${env ? ` · ${env.period.label} · publication v${env.publication.version}` : ''}. The plan structure is institutional.`}
+          {isOfficial ? `Official Reporting Studio publication${env ? ` · ${env.period.label} · v${env.publication.version}${env.period.institutionalState === 'open' ? ' · quarter in progress' : ''}` : ''}` : `Reported results are illustrative${env ? ` · ${env.period.label} · publication v${env.publication.version}` : ''}. The plan structure is institutional.`}
         </span>
       </div>
     );
@@ -43,9 +43,10 @@ export default function DataRibbon({ env, compact }: { env: PeriodEnvelope | nul
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
         {isOfficial ? <OfficialMark /> : <SyntheticMark />}
         <span className="font-semibold text-foreground">{env.period.label}</span>
+        {isOfficial && env.period.institutionalState === 'open' && <span className="rounded-sm border border-amber-500/60 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground whitespace-nowrap" data-testid="hc-in-progress">In progress</span>}
         <span className="text-muted-foreground">Publication v{env.publication.version}{env.publication.version > 1 ? ` (${env.publication.reissueReason ? `Corrected: ${env.publication.reissueReason}` : 'Corrected'})` : ''} · {day(env.publication.publishedAt)}</span>
         <span className="text-muted-foreground hidden md:inline">
-          {isOfficial ? 'Source: Reporting Studio (official)' : (narrative ? 'Narrative-only quarter: no structured reporting exists' : `Scenario: ${env.scenario?.name ?? '—'}${env.scenario ? ` · generated ${day(env.scenario.generatedAt)}` : ''}`)}
+          {isOfficial ? `Source: Reporting Studio (official)${env.period.institutionalState === 'open' ? ' · quarter in progress, figures update as reports are submitted' : ''}` : (narrative ? 'Narrative-only quarter: no structured reporting exists' : `Scenario: ${env.scenario?.name ?? '—'}${env.scenario ? ` · generated ${day(env.scenario.generatedAt)}` : ''}`)}
         </span>
         <span className="text-muted-foreground hidden xl:inline">Structure as of {day(env.structureAsOf)}</span>
         <span className="ml-auto flex items-center gap-1.5">

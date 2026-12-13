@@ -41,7 +41,8 @@ function validateEnvelope(payload: unknown): string[] {
     if (e.publication.id !== `studio:${e.period.key}:v${e.publication.version}`) out.push('official publication identity mismatch');
     if (e.publication.publishedBy !== 'Reporting Studio Admin') out.push('official publisher must be anonymized');
     if (e.publication.version === 1 && e.publication.reissueReason !== null) out.push('version 1 cannot carry a correction reason');
-    if (e.period.reportingMode !== 'structured' || e.period.institutionalState !== 'closed') out.push('official period must be closed and structured');
+    // An open quarter may be published while reporting continues (owner decision of 13 Dec 2026); a quarter that has not opened may not.
+    if (e.period.reportingMode !== 'structured' || !['open', 'closed'].includes(e.period.institutionalState as string)) out.push('official period must be open or closed, and structured');
     if (e.structureAsOf !== e.publication.publishedAt) out.push('structure must be captured at publication');
   }
 

@@ -8,6 +8,7 @@ import {
 } from '../lib/receiver-logic';
 import type { PeriodEnvelope } from '../../../src/lib/healthcare/contract/types';
 import { resolve } from 'node:path';
+import { Webhook } from 'standardwebhooks';
 
 class MemoryPublicationStorage implements PublicationStorage {
   records = new Map<string, PeriodEnvelope>();
@@ -82,5 +83,21 @@ describe('Healthcare Publication Receiver — 13 Authoritative Test Fixtures', (
     const res1 = await processPublicationRequest(c1.request.body, c1.request.headers, prodConfig, prodStorage);
     expect(res1.http).toBe(422);
     expect((res1.body as any).code).toBe('test_publication');
+  });
+  it('accepts a quarter still open for reporting and refuses one that has not opened (owner decision of 13 Dec 2026)', async () => {
+    const send = async (state: string, n: number) => {
+      const e = JSON.parse(data.cases[0].request.body); e.period.institutionalState = state;
+      e.publication.version = n; e.publication.id = `studio:${e.period.key}:v${n}`; e.publication.idempotencyKey = `${e.period.key}#v${n}`;
+      if (n > 1) e.publication.reissueReason = 'Progress update';
+      const raw = JSON.stringify(e);
+      const headers = { 'content-type': 'application/json', 'webhook-id': e.publication.idempotencyKey, 'webhook-timestamp': String(Math.floor(Date.now() / 1000)), 'webhook-signature': new Webhook(data.signing.secret, { format: 'raw' }).sign(e.publication.idempotencyKey, new Date(), raw) };
+      return processPublicationRequest(raw, headers, config, new MemoryPublicationStorage());
+    };
+    const open = await send('open', 1);
+    expect(open.http).toBe(200); expect(open.body.status).toBe('accepted');
+    const closed = await send('closed', 2);
+    expect(closed.http).toBe(200);
+    const upcoming = await send('not_open', 1);
+    expect(upcoming.http).toBe(422);
   });
 });

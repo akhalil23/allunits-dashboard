@@ -50,6 +50,13 @@
       "when": 1796748255640,
       "tag": "0006_hc_official_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797156993465,
+      "tag": "0007_hc_official_open_periods",
+      "breakpoints": true
     }
   ]
 }

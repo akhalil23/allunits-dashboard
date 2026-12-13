@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/use-user-role';
 import { hubDestinations, hubWorkspaces } from '@/lib/hub-destinations';
 import { FeatureCard, Tile, WorkspaceCard, WorkspaceColumns } from '@/components/hub/HubParts';
-import '@/components/healthcare/healthcare-hub.css';
+import '@/components/hub/healthcare-hub.css';
 
 const OPEN_WORKSPACE = 'inline-flex items-center gap-1 rounded-md border border-white/25 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/10 transition-colors';
 

@@ -62,7 +62,7 @@ export default function DashboardGuideDrawer({ open, onOpenChange, env = null, e
           </Section>
 
           {official ? <Section title="2. Official publications" defaultOpen>
-            <p>Closed quarters are reviewed and published by the Reporting Studio administrator. Each accepted Contract 2.1.0 version carries its own plan structure, results, checksum and provenance.</p>
+            <p>The Reporting Studio publishes a quarter while it is open for reporting and again once it is closed. A quarter still open is marked <b className="text-foreground">In progress</b>: its figures change as updates are submitted, and they are final only when the quarter is closed. Each accepted Contract 2.1.0 version carries its own plan structure, results, checksum and provenance.</p>
             <p>Corrections create new immutable versions. Failed transfers retain the last accepted version. An unpublished quarter has no official figures; synthetic results are never substituted.</p>
             <p>Official activation is separate from acceptance and requires owner authorization. The demonstration edition is preserved securely, not mixed with official results.</p>
             <p>Only authorized Action summaries are published. Confidential blocker descriptions, Reporter identities and other withheld fields are excluded. First-raised blocker quarters are not recorded, so duration is not established.</p>
