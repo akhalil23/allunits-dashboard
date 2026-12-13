@@ -37,9 +37,12 @@ async def main():
         hosts, calls = set(), []
         ctx = await new_context(browser, hosts, calls); page = await ctx.new_page()
         await sign_in(page, "t_hc_exec")
+        # Owner correction of 8 Dec 2026: a Healthcare sign-in lands on the Healthcare Hub, which opens the dashboard.
+        await page.wait_for_url("**/hub?workspace=healthcare")
+        await page.get_by_test_id("hub-dest-h-dash").click()
         await page.wait_for_url("**/healthcare**")
         await expect(page.get_by_test_id("tab-snapshot")).to_be_visible()
-        ok("Healthcare executive lands on the dashboard and the Snapshot is drawn", True)
+        ok("Healthcare executive lands on the Healthcare Hub, opens the dashboard and the Snapshot is drawn", True)
         ok("the dataset was requested from the backend exactly once", len(calls) == 1, str(calls))
         ind = json.load(open("/tmp/hc-validation/independent-result.json"))["independent"]["2026-Q4"]
         ratio = (await page.locator('[data-figure="submission-ratio"]').first.inner_text()).strip()
