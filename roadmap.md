@@ -139,5 +139,5 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 
 ## Live progress on the Healthcare dashboard (owner decision, 13 Dec 2026 10:11 UTC)
 - [x] SP Hub accepts a quarter that is still open: receiver, receiving procedure (migration 0007) and dashboard reader; open quarter marked "In progress"
-- [ ] Publish the SP Hub frontend (also carries the Healthcare Hub landing and white look): waits on the owner; must happen before the Studio sends an open quarter
+- [x] SP Hub frontend publication requested 13 Dec 2026 from `db4b3b5` after `delivery/run.sh` passed (33/33, 11/11, scan clean, 15/15), staging scan and protected-zone check clean; carries the Healthcare Hub landing and white look. Signed-in check of the published site not done
 - [ ] Reporting Studio: remove its closed-quarter rule and publish automatically on each submission; built in the Studio project, not here
