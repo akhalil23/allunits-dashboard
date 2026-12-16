@@ -29,31 +29,30 @@ export default function QuarterlyExecution({ view }: { view: HcView }) {
     <div className="space-y-4 sm:space-y-5" data-testid="tab-quarterly">
       {narrative && <NarrativeOnlyNote label={env.period.label} narrativeItems={c.narrativeItems} />}
 
-      <Section title="Four coverage measures" subtitle="Each answers a different question and has its own denominator. They are independent: none is a stage of another, and they are never multiplied or added." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
+      <Section title="Four coverage measures" explanation="Each answers a different question and has its own denominator. They are independent: none is a stage of another, and they are never multiplied or added. No deadline is recorded for a quarter, so no overdue or timeliness figure is shown." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           <button type="button" onClick={() => set({ list: 'unreported' })} className="rounded-lg border border-border/60 bg-background/40 p-3 text-left hover:border-emerald-500/50" data-measure="submission">
             <div className="flex flex-wrap items-center justify-between gap-1"><h4 className="text-xs font-semibold text-foreground whitespace-nowrap">1 · Submission coverage</h4><BasisChip compact basis={BASIS.submission} /></div>
-            <div className="mt-2 flex items-center gap-3"><Ring n={c.submission.n} total={narrative ? 0 : c.submission.total} color="#3B82F6" size={96} /><div className="text-[11px] text-muted-foreground leading-snug">Obligations with a submitted structured update.<br /><span className="text-foreground font-medium tabular-nums" data-figure="q-submission">{c.submission.n} of {c.submission.total}</span> ({model === 'leaf' ? 'leaf items' : 'Steps and Tracks'})<br />Parent Steps beside: <span className="text-foreground font-medium tabular-nums" data-figure="q-parents">{c.parentSteps.n} of {c.parentSteps.total}</span></div></div>
+            <div className="mt-2 flex items-center gap-3"><Ring n={c.submission.n} total={narrative ? 0 : c.submission.total} color="#3B82F6" size={96} /><div className="text-[11px] text-muted-foreground leading-snug">Submitted updates<br /><span className="text-foreground font-medium tabular-nums" data-figure="q-submission">{c.submission.n} of {c.submission.total}</span> ({model === 'leaf' ? 'leaf items' : 'Steps and Tracks'})<br />Parent Steps beside: <span className="text-foreground font-medium tabular-nums" data-figure="q-parents">{c.parentSteps.n} of {c.parentSteps.total}</span></div></div>
           </button>
           <button type="button" onClick={() => set({ list: 'no-reporter' })} className="rounded-lg border border-border/60 bg-background/40 p-3 text-left hover:border-emerald-500/50" data-measure="assignment">
             <div className="flex flex-wrap items-center justify-between gap-1"><h4 className="text-xs font-semibold text-foreground whitespace-nowrap">2 · Reporter assignment</h4><BasisChip compact basis={BASIS.assignment} /></div>
-            <div className="mt-2 flex items-center gap-3"><Ring n={c.assignment.yes} total={c.assignment.total - c.assignment.unknown} color="#8B5CF6" size={96} /><div className="text-[11px] text-muted-foreground leading-snug">Obligations with a named Reporter (yes/no only; never a name).<br /><span className="text-foreground font-medium tabular-nums" data-figure="q-assignment">{c.assignment.yes} yes · {c.assignment.no} no · {c.assignment.unknown} not known</span><br />Backup named: <span className="tabular-nums">{c.backup.yes}</span>. Not a measure of ability to report.</div></div>
+            <div className="mt-2 flex items-center gap-3"><Ring n={c.assignment.yes} total={c.assignment.total - c.assignment.unknown} color="#8B5CF6" size={96} /><div className="text-[11px] text-muted-foreground leading-snug">Reporter assigned<br /><span className="text-foreground font-medium tabular-nums" data-figure="q-assignment">{c.assignment.yes} yes · {c.assignment.no} no · {c.assignment.unknown} not known</span><br />Backup named: <span className="tabular-nums">{c.backup.yes}</span>.</div></div>
           </button>
           <div className="rounded-lg border border-border/60 bg-background/40 p-3" data-measure="distribution">
             <div className="flex flex-wrap items-center justify-between gap-1"><h4 className="text-xs font-semibold text-foreground whitespace-nowrap">3 · Reporting-state distribution</h4><BasisChip compact basis={BASIS.distribution} /></div>
             <div className="mt-3"><StatusBar dist={s.dist} height={22} onPick={(st) => set({ list: `status:${st}` })} /></div>
-            <p className="mt-2 text-[11px] text-muted-foreground leading-snug"><span className="text-foreground font-medium tabular-nums">{reportedStates}</span> reported statuses in use across <span className="tabular-nums">{s.dist.total}</span> obligations; <span className="text-foreground font-medium tabular-nums">{s.dist[NOT_REPORTED]}</span> Not Reported (hatched). Select a segment to open its records.</p>
+            <p className="mt-2 text-[11px] text-muted-foreground leading-snug"><span className="text-foreground font-medium tabular-nums">{reportedStates}</span> reported statuses in use across <span className="tabular-nums">{s.dist.total}</span> obligations; <span className="text-foreground font-medium tabular-nums">{s.dist[NOT_REPORTED]}</span> Not Reported (hatched).</p>
           </div>
           <div className="rounded-lg border border-border/60 bg-background/40 p-3" data-measure="spoc">
             <div className="flex flex-wrap items-center justify-between gap-1"><h4 className="text-xs font-semibold text-foreground whitespace-nowrap">4 · Action SPOC coverage</h4><BasisChip compact basis={BASIS.spoc} /></div>
-            <div className="mt-2 flex items-center gap-3"><Ring n={c.spoc.n} total={narrative ? 0 : c.spoc.total} color="#14B8A6" size={96} /><div className="text-[11px] text-muted-foreground leading-snug">Actions with a submitted Action update.<br /><span className="text-foreground font-medium tabular-nums" data-figure="q-spoc">{c.spoc.n} of {c.spoc.total}</span> Actions<br />A separate report from the Step and Track updates.</div></div>
+            <div className="mt-2 flex items-center gap-3"><Ring n={c.spoc.n} total={narrative ? 0 : c.spoc.total} color="#14B8A6" size={96} /><div className="text-[11px] text-muted-foreground leading-snug">Submitted Action updates<br /><span className="text-foreground font-medium tabular-nums" data-figure="q-spoc">{c.spoc.n} of {c.spoc.total}</span> Actions</div></div>
           </div>
         </div>
-        <p className="mt-3 text-[11px] text-muted-foreground">No deadline is recorded for a quarter, so no overdue or timeliness figure is shown.</p>
       </Section>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Section className="lg:col-span-3" title="Reporting state by quarter" subtitle="The obligations of each quarter by reported status. A narrative-only quarter is drawn hatched: it holds migrated narrative, not structured updates. Select a column to open that quarter." right={<BasisChip basis={BASIS.distribution} />}>
+        <Section className="lg:col-span-3" title="Reporting state by quarter" explanation="The obligations of each quarter by reported status. A narrative-only quarter is drawn hatched: it holds migrated narrative, not structured updates. Select a column to open that quarter." right={<BasisChip basis={BASIS.distribution} />}>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stack} margin={{ top: 10, right: 8, left: -14, bottom: 0 }} onClick={(e: { activeLabel?: string }) => { const k = stack.find((x) => x.label === e?.activeLabel)?.key; if (k) set({ q: k }); }} className="cursor-pointer">
@@ -68,7 +67,7 @@ export default function QuarterlyExecution({ view }: { view: HcView }) {
           <div className="mt-2"><StatusLegend dist={s.dist} onPick={(st) => set({ list: `status:${st}` })} /></div>
         </Section>
 
-        <Section className="lg:col-span-2" title="Coverage by Goal" subtitle="The three count-based measures for each Goal, each on its own denominator." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
+        <Section className="lg:col-span-2" title="Coverage by Goal" explanation="The three count-based measures for each Goal, each on its own denominator." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
           <div className="grid grid-cols-[auto_1fr_1fr_1fr] gap-x-3 gap-y-2.5 items-center">
             <span /><span className="text-[10px] uppercase tracking-wide text-muted-foreground">Submission</span><span className="text-[10px] uppercase tracking-wide text-muted-foreground">Named Reporter</span><span className="text-[10px] uppercase tracking-wide text-muted-foreground">SPOC updates</span>
             {goals.map(({ g, s: gs }) => (
@@ -88,7 +87,7 @@ export default function QuarterlyExecution({ view }: { view: HcView }) {
           {narrative ? <EmptyNote>Structured reporting did not exist in this quarter. Open a later quarter to see individual obligations.</EmptyNote> : <ItemTable items={unreported.items} max={8} onOpen={(id) => set({ item: id })} extra={(i) => `Goal ${i.goalCode} · Action ${i.actionCode} · named Reporter: ${i.assignment.primary === null ? 'not known' : i.assignment.primary ? 'yes' : 'no'}`} />}
         </Section>
 
-        <Section title="Next milestones stated" subtitle="Obligations whose update names a next milestone, by the quarter it names. Stated intentions only; no deadline is implied." right={<ClassChip kind="synthetic" />}>
+        <Section title="Next milestones stated" explanation="Obligations whose update names a next milestone, by the quarter it names. Stated intentions only; no deadline is implied." right={<ClassChip kind="synthetic" />}>
           {milestones.length ? (
             <div className="space-y-2">
               {milestones.map((m) => (

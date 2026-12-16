@@ -10,3 +10,5 @@
 - Dataset tests assert numbers and codes only, and browser checks never print page text or ARIA snapshots; run `scripts/healthcare/validate.sh` at each milestone. Why: institutional text must never reach a log; the script scans for it.
 - Attainment against an illustrative target (met, partially met, not met) and its share come only from `illustrativeAchievement` and `PARTIAL_SHARE` in the calculation module; screens, Guide and Advisor print them. Why: the band rule is a demonstration convention that must change in one place.
 - The full SP Hub regression is run from this draft only through `scripts/healthcare/regression-copy.sh` (a copy of the last commit in `/tmp`). Why: `supabase/tests/run-all.sh` regenerates the cut-over copies under `security/`, which must stay identical to the baseline here.
+
+- Healthcare section explanations use the local Explanation control; keep data-bearing subtitles and essential provenance warnings visible. Why: mouse, keyboard and touch users can read methods without crowding the figures.

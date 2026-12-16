@@ -66,7 +66,7 @@ export default function ExecutiveSnapshot({ view }: { view: HcView }) {
           <div className="mt-2"><StatusLegend dist={s.dist} onPick={(st) => set({ list: `status:${st}` })} /></div>
         </Section>
 
-        <Section className="lg:col-span-3" title="Reported progress by Goal" subtitle="Mean over each Goal's Steps directly (never a mean of Action means). The tick marks the previous quarter; a hatched bar means no Step reported a value." right={<><BasisChip basis={BASIS.progress} /><Jump onClick={() => set({ tab: 'goals' })}>Compare Goals</Jump></>}>
+        <Section className="lg:col-span-3" title="Reported progress by Goal" explanation="Mean over each Goal's Steps directly (never a mean of Action means). The tick marks the previous quarter; a hatched bar means no Step reported a value." right={<><BasisChip basis={BASIS.progress} /><Jump onClick={() => set({ tab: 'goals' })}>Compare Goals</Jump></>}>
           <div className="space-y-2.5">
             {goalRows.map(({ g, now, before }) => (
               <button key={g.id} type="button" onClick={() => set({ tab: 'explorer', goal: g.code, action: null })} className="w-full text-left rounded-md px-2 py-1.5 hover:bg-muted/40 transition-colors group" data-goal={g.code}>
@@ -88,7 +88,7 @@ export default function ExecutiveSnapshot({ view }: { view: HcView }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Section className="lg:col-span-3" title="Across the quarters" subtitle="Reported progress and submission coverage, quarter by quarter. Narrative-only quarters hold no structured figure and are left empty. Select a quarter to open it." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
+        <Section className="lg:col-span-3" title="Across the quarters" explanation="Reported progress and submission coverage, quarter by quarter. Narrative-only quarters hold no structured figure and are left empty. Select a quarter to open it." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={chart} margin={{ top: 10, right: 12, left: -14, bottom: 0 }} onClick={(e: { activeLabel?: string }) => { const k = chart.find((c) => c.label === e?.activeLabel)?.key; if (k) set({ q: k }); }} className="cursor-pointer">
@@ -108,7 +108,7 @@ export default function ExecutiveSnapshot({ view }: { view: HcView }) {
           </div>
         </Section>
 
-        <Section className="lg:col-span-2" title={`What changed${prevStructured ? ` since ${prevStructured.period.label}` : ''}`} subtitle="Item-by-item comparison of the two quarters. Each count opens its records." right={<ClassChip kind="derived" from={['synthetic']} />}>
+        <Section className="lg:col-span-2" title={`What changed${prevStructured ? ` since ${prevStructured.period.label}` : ''}`} explanation="Item-by-item comparison of the two quarters. Each count opens its records." right={<ClassChip kind="derived" from={['synthetic']} />}>
           {changes ? (
             <>
               <div className="grid grid-cols-2 gap-2">
@@ -127,7 +127,7 @@ export default function ExecutiveSnapshot({ view }: { view: HcView }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Section title="Derived attention signals" subtitle="Computed from the records, apart from the three reported counts above: a blocker standing two quarters or more, two quarters without an update, or a move to At Risk or Blocked." right={<><BasisChip basis={BASIS.signals} /><Jump onClick={() => set({ tab: 'blockers' })}>Decisions &amp; Blockers</Jump></>}>
+        <Section title="Derived attention signals" explanation="Computed from the records, apart from the three reported counts above: a blocker standing two quarters or more, two quarters without an update, or a move to At Risk or Blocked." right={<><BasisChip basis={BASIS.signals} /><Jump onClick={() => set({ tab: 'blockers' })}>Decisions &amp; Blockers</Jump></>}>
           <div className="flex items-baseline gap-2 mb-2"><span className="text-3xl font-semibold tabular-nums text-foreground" data-figure="attention">{sg.attention.length}</span><span className="text-xs text-muted-foreground">obligations with at least one signal</span></div>
           <ItemTable items={sg.attention.slice(0, 4).map((a) => a.item)} max={4} onOpen={(id) => set({ item: id })} extra={(i) => sg.attention.find((a) => a.item.id === i.id)?.reasons.join(' · ')} />
           {sg.attention.length > 4 && <div className="mt-2"><Jump onClick={() => set({ list: 'attention' })}>All {sg.attention.length} signals</Jump></div>}
@@ -147,7 +147,7 @@ export default function ExecutiveSnapshot({ view }: { view: HcView }) {
             <div className="flex-1 min-w-0"><MixLegend parts={kpiParts} cols={1} /></div>
           </div>
           <div className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/5 px-2.5 py-1.5 text-[11px] text-muted-foreground">
-            <span className="font-semibold text-amber-600 dark:text-amber-400">Illustrative targets only:</span> {ach.met} of {ach.targets} met, {ach.partial} partially met, {ach.notMet} not met, {ach.noMeasuredValue} without a measured value. Invented for the demonstration.
+            <span className="block font-semibold text-amber-600 dark:text-amber-400 mb-1">Illustrative targets only · not institutional</span><div className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums"><span>{ach.met} / {ach.targets} met</span><span>{ach.partial} partially met</span><span>{ach.notMet} not met</span><span>{ach.noMeasuredValue} without a value</span></div>
           </div>
         </Section>
       </div>

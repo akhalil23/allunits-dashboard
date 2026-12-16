@@ -1,5 +1,6 @@
 /** Healthcare V3 — Decisions & Blockers: four separate counts, blockers by category and age, and the records behind them. */
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
+import { Explanation } from '../Explanation';
 import { MessageSquareWarning } from 'lucide-react';
 import { actionsIn, BASIS, blockerDurationKnown, blockerAging, blockerMatrix, namedList, periodSeries, signals } from '@/lib/healthcare/calc';
 import { BLOCKER_CATEGORIES } from '@/lib/healthcare/contract/types';
@@ -28,12 +29,12 @@ export default function DecisionBlockersBoard({ view }: { view: HcView }) {
     <div className="space-y-4 sm:space-y-5" data-testid="tab-blockers">
       {narrative && <NarrativeOnlyNote label={env.period.label} narrativeItems={0} />}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat figure="b-at-risk" label="Reported At Risk" value={String(sg.reportedAtRisk)} color={STATUS_COLOR['At Risk']} sub="A judgement stated in the update" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'status:At Risk' })} tooltip="Obligations whose submitted update states At Risk." />
-        <Stat figure="b-blocked" label="Blocked status" value={String(sg.blockedStatus)} color={STATUS_COLOR.Blocked} sub="Obligations reported as Blocked" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'status:Blocked' })} tooltip="Obligations whose submitted update states Blocked." />
-        <Stat figure="b-flags" label="Blocker flags" value={String(sg.blockerFlags)} color="#F87171" sub="Updates carrying a recorded blocker" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'blockers' })} tooltip="A blocker with a category, recorded on the update. It may sit on an update that is not Blocked." />
-        <Stat figure="b-attention" label="Derived attention signals" value={String(sg.attention.length)} color="#A78BFA" sub="Computed from the records" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'attention' })} tooltip={durationKnown ? 'A blocker standing two quarters or more, missing updates, or a move to At Risk or Blocked.' : 'Missing updates in consecutive publications, or a move to At Risk or Blocked. Blocker duration is not recorded.'} />
+        <Stat figure="b-at-risk" label="Reported At Risk" value={String(sg.reportedAtRisk)} color={STATUS_COLOR['At Risk']} chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'status:At Risk' })} tooltip="Obligations whose submitted update states At Risk." />
+        <Stat figure="b-blocked" label="Blocked status" value={String(sg.blockedStatus)} color={STATUS_COLOR.Blocked} chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'status:Blocked' })} tooltip="Obligations whose submitted update states Blocked." />
+        <Stat figure="b-flags" label="Blocker flags" value={String(sg.blockerFlags)} color="#F87171" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'blockers' })} tooltip="A blocker with a category, recorded on the update. It may sit on an update that is not Blocked." />
+        <Stat figure="b-attention" label="Derived attention signals" value={String(sg.attention.length)} color="#A78BFA" chip={<BasisChip compact basis={BASIS.signals} />} onClick={() => set({ list: 'attention' })} tooltip={durationKnown ? 'A blocker standing two quarters or more, missing updates, or a move to At Risk or Blocked.' : 'Missing updates in consecutive publications, or a move to At Risk or Blocked. Blocker duration is not recorded.'} />
       </section>
-      <p className="-mt-2 text-[11px] text-muted-foreground">These are four separate counts. One obligation can appear in several of them, so they are never added together and no composite risk score is calculated.</p>
+      <div className="flex items-center gap-1 text-xs text-muted-foreground"><span>Independent counts</span><Explanation label="Independent counts">One obligation can appear in several counts. They are never added together and no composite risk score is calculated.</Explanation></div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         <Section className="lg:col-span-3" title={durationKnown ? 'Blockers by category and age' : 'Blockers by category'} subtitle={durationKnown ? 'Blocker flags by the six categories, split by how many quarters each has stood.' : 'First-raised quarters are not recorded; blocker duration is not established.'} right={<BasisChip basis={BASIS.signals} />}>
@@ -53,7 +54,7 @@ export default function DecisionBlockersBoard({ view }: { view: HcView }) {
           ) : <EmptyNote>No blocker is flagged in this view.</EmptyNote>}
         </Section>
 
-        <Section className="lg:col-span-2" title="Where the blockers sit" subtitle="Blocker flags by Goal and category. Deeper red = more flags." right={<BasisChip basis={BASIS.signals} />}>
+        <Section className="lg:col-span-2" title="Where the blockers sit" explanation="Blocker flags by Goal and category. Deeper red = more flags." right={<BasisChip basis={BASIS.signals} />}>
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-separate border-spacing-1">
               <thead><tr><th />{BLOCKER_CATEGORIES.map((c) => <th key={c} title={c} className="text-[10px] font-medium text-muted-foreground pb-1">{SHORT[c]}</th>)}<th className="text-[10px] font-medium text-muted-foreground pb-1">All</th></tr></thead>
@@ -80,7 +81,7 @@ export default function DecisionBlockersBoard({ view }: { view: HcView }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Section className="lg:col-span-3" title="The three reported counts by quarter" subtitle="Each line is its own count; the lines are not stacked or summed. Narrative-only quarters hold no structured figure." right={<BasisChip basis={BASIS.signals} />}>
+        <Section className="lg:col-span-3" title="The three reported counts by quarter" explanation="Each line is its own count; the lines are not stacked or summed. Narrative-only quarters hold no structured figure." right={<BasisChip basis={BASIS.signals} />}>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={series} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
@@ -105,7 +106,7 @@ export default function DecisionBlockersBoard({ view }: { view: HcView }) {
               ))}
             </div>
           ) : <EmptyNote>No Action update raises a challenge in this view.</EmptyNote>}
-          <p className="mt-3 text-[11px] text-muted-foreground">No decision register is recorded yet, so decisions taken or pending are not shown.</p>
+          <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground"><span>Decision register unavailable</span><Explanation label="Decision register">No decision register is recorded yet, so decisions taken or pending are not shown.</Explanation></div>
         </Section>
       </div>
     </div>

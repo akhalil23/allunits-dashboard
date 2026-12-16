@@ -141,3 +141,8 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] SP Hub accepts a quarter that is still open: receiver, receiving procedure (migration 0007) and dashboard reader; open quarter marked "In progress"
 - [x] SP Hub frontend publication requested 13 Dec 2026 from `db4b3b5` after `delivery/run.sh` passed (33/33, 11/11, scan clean, 15/15), staging scan and protected-zone check clean; carries the Healthcare Hub landing and white look. Signed-in check of the published site not done
 - [ ] Reporting Studio: remove its closed-quarter rule and publish automatically on each submission; built in the Studio project, not here
+
+## Healthcare readability (16 Dec 2026)
+- [x] Move repetitive methodological captions and footnotes into accessible information controls across five Healthcare tabs; preserve figures, rules, provenance and Guide.
+- [x] Targeted regression: 64 tests passed, one dataset-dependent skip; protected-zone and preview compilation clean. Information controls verified by mouse and keyboard at desktop/mobile sizes. Preview only; no publication.
+- [ ] Full signed-in Healthcare review and dataset milestone: blocked by unavailable authorized session and local dataset; no access or data changes made.

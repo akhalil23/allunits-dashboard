@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Explanation } from './Explanation';
 import { InfoTip } from '@/components/ui/info-tip';
 import { STATUS_ORDER, type Basis, type Distribution, type Item, type Rollup } from '@/lib/healthcare/calc';
 import { NOT_REPORTED, type DataClass, type PresentationStatus } from '@/lib/healthcare/contract/types';
@@ -27,13 +28,13 @@ export function ClassChip({ kind, from, className = '', compact }: { kind: DataC
 }
 export const BasisChip = ({ basis, compact }: { basis: Basis; compact?: boolean }) => <ClassChip kind="derived" from={basis.from} compact={compact} />;
 
-export function Section({ title, subtitle, right, children, className = '' }: { title: string; subtitle?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
+export function Section({ title, subtitle, explanation, right, children, className = '' }: { title: string; subtitle?: ReactNode; explanation?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <Card className={`border-border/60 bg-card/70 ${className}`}>
       <CardContent className="p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5 mb-3">
           <div className="min-w-[min(100%,15rem)] flex-1">
-            <h3 className="text-sm font-semibold text-foreground leading-tight">{title}</h3>
+            <div className="flex items-center gap-1"><h3 className="text-sm font-semibold text-foreground leading-tight">{title}</h3>{explanation && <Explanation label={title}>{explanation}</Explanation>}</div>
             {subtitle && <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{subtitle}</p>}
           </div>
           {right && <div className="flex items-center gap-1.5 max-w-full flex-wrap justify-end">{right}</div>}

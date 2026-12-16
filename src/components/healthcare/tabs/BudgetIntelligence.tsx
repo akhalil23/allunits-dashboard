@@ -2,6 +2,7 @@
  * Healthcare V3 — Budget Intelligence. Six classifications; every line counted once; totals from lines only;
  * ranges beside totals; ratios only on lines holding both values. Each Action's own progress sits beside its budget.
  */
+import { Explanation } from '../Explanation';
 import { useState } from 'react';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import { actionRows, BASIS, BUDGET_CLASS_LABEL, BUDGET_CLASSES, budgetIn, executionLines, periodSeries, summarize } from '@/lib/healthcare/calc';
@@ -39,7 +40,7 @@ export default function BudgetIntelligence({ view }: { view: HcView }) {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Section className="lg:col-span-2" title="Six classifications" subtitle="Lines by class, then the Steps holding each class. A Step can hold lines of several classes, so the Step counts overlap." right={<ClassChip kind="institutional" />}>
+        <Section className="lg:col-span-2" title="Six classifications" explanation="Lines by class, then the Steps holding each class. A Step can hold lines of several classes, so the Step counts overlap." right={<ClassChip kind="institutional" />}>
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">{b.lines} lines</div>
           <MixBar parts={lineParts} height={22} unit=" lines" />
           <div className="mt-2"><MixLegend parts={lineParts} cols={1} /></div>
@@ -54,7 +55,7 @@ export default function BudgetIntelligence({ view }: { view: HcView }) {
           </div>
         </Section>
 
-        <Section className="lg:col-span-3" title="Known fixed budget by plan year" subtitle="Bars: fixed amounts planned for the year. Line: how many lines of that year are still to be determined, on the right-hand scale." right={<BasisChip basis={BASIS.budgetPlan} />}>
+        <Section className="lg:col-span-3" title="Known fixed budget by plan year" explanation="Bars: fixed amounts planned for the year. Line: how many lines of that year are still to be determined, on the right-hand scale." right={<BasisChip basis={BASIS.budgetPlan} />}>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={years} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
@@ -71,7 +72,7 @@ export default function BudgetIntelligence({ view }: { view: HcView }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Section className="lg:col-span-2" title="By Goal" subtitle="Known fixed amount per Goal, with the class of its lines beneath. Select a Goal to narrow every tab to it." right={<BasisChip basis={BASIS.budgetPlan} />}>
+        <Section className="lg:col-span-2" title="By Goal" explanation="Known fixed amount per Goal, with the class of its lines beneath. Select a Goal to narrow every tab to it." right={<BasisChip basis={BASIS.budgetPlan} />}>
           <div className="space-y-3">
             {goals.map(({ g, s }) => (
               <button key={g.id} type="button" title={g.title} onClick={() => set({ goal: g.code, action: null })} className="w-full text-left rounded px-1 py-0.5 hover:bg-muted/40" data-budget-goal={g.code}>
@@ -115,7 +116,7 @@ export default function BudgetIntelligence({ view }: { view: HcView }) {
             </div>
             <div className="xl:col-span-3 overflow-x-auto">
               <table className="w-full text-xs min-w-[520px]">
-                <thead><tr className="text-[10px] uppercase tracking-wide text-muted-foreground text-left"><th className="py-1.5 pr-2 font-medium">Step</th><th className="py-1.5 pr-2 font-medium">Year</th><th className="py-1.5 pr-2 font-medium text-right">Planned</th><th className="py-1.5 pr-2 font-medium text-right">Allocated*</th><th className="py-1.5 pr-2 font-medium text-right">Utilized*</th><th className="py-1.5 font-medium w-32">Utilized of allocated</th></tr></thead>
+                <thead><tr className="text-[10px] uppercase tracking-wide text-muted-foreground text-left"><th className="py-1.5 pr-2 font-medium">Step</th><th className="py-1.5 pr-2 font-medium">Year</th><th className="py-1.5 pr-2 font-medium text-right">Planned</th><th className="py-1.5 pr-2 font-medium text-right">Allocated <Explanation label="Allocated amounts">{env.dataClass === 'official' ? 'Recorded amounts. Missing allocation forms no ratio.' : 'Synthetic illustrative amounts. Nothing allocated means no ratio is formed.'}</Explanation></th><th className="py-1.5 pr-2 font-medium text-right">Utilized</th><th className="py-1.5 font-medium w-32">Utilized of allocated</th></tr></thead>
                 <tbody>
                   {exec.map((x) => { const r = x.allocated && x.utilized !== null ? (x.utilized / x.allocated) * 100 : null; return (
                     <tr key={x.line.id} onClick={() => set({ item: x.stepId })} className="border-t border-border/40 cursor-pointer hover:bg-muted/30">
@@ -126,7 +127,6 @@ export default function BudgetIntelligence({ view }: { view: HcView }) {
                   ); })}
                 </tbody>
               </table>
-              <p className="mt-2 text-[11px] text-muted-foreground">{env.dataClass === 'official' ? '* Recorded amounts. Missing allocation forms no ratio.' : '* Synthetic illustrative amounts. “n/a”: nothing allocated, so no ratio is formed.'}</p>
             </div>
           </div>
         ) : <EmptyNote>No allocated or utilized amount is attached to a line in this view, so no execution ratio is formed.</EmptyNote>}

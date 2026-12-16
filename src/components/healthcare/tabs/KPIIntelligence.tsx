@@ -50,7 +50,7 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Section className="lg:col-span-2" title="Result states" subtitle="Four states. Measured, Not Measured and Not Applicable are recorded answers; No Result (hatched) means nothing was recorded." right={<BasisChip basis={BASIS.kpi} />}>
+        <Section className="lg:col-span-2" title="Result states" explanation="Four states. Measured, Not Measured and Not Applicable are recorded answers; No Result (hatched) means nothing was recorded." right={<BasisChip basis={BASIS.kpi} />}>
           <MixBar parts={parts(s.byState)} height={22} onPick={(k) => set({ ks: ks === k ? null : k })} />
           <div className="mt-3"><MixLegend parts={parts(s.byState)} onPick={(k) => set({ ks: ks === k ? null : k })} /></div>
           <div className="mt-4 space-y-2.5">
@@ -63,7 +63,7 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
           </div>
         </Section>
 
-        <Section className="lg:col-span-3" title="Result states by quarter" subtitle="The same indicators in each quarter. Narrative-only quarters hold no result and are drawn hatched. Select a column to open that quarter." right={<BasisChip basis={BASIS.kpi} />}>
+        <Section className="lg:col-span-3" title="Result states by quarter" explanation="The same indicators in each quarter. Narrative-only quarters hold no result and are drawn hatched. Select a column to open that quarter." right={<BasisChip basis={BASIS.kpi} />}>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series} margin={{ top: 10, right: 8, left: -14, bottom: 0 }} onClick={(e: { activeLabel?: string }) => { const k = series.find((x) => x.label === e?.activeLabel)?.key; if (k) set({ q: k }); }} className="cursor-pointer">
@@ -79,7 +79,7 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <Section className="lg:col-span-3" title="Result states by Goal" subtitle="Each Goal's indicators by result state. Select a Goal to narrow every tab to it." right={<BasisChip basis={BASIS.kpi} />}>
+        <Section className="lg:col-span-3" title="Result states by Goal" explanation="Each Goal's indicators by result state. Select a Goal to narrow every tab to it." right={<BasisChip basis={BASIS.kpi} />}>
           <div className="space-y-2.5">
             {byGoal.map(({ g, s: gs }) => (
               <button key={g.id} type="button" onClick={() => set({ goal: g.code, action: null })} title={g.title} className="w-full grid grid-cols-[36px_1fr_auto] items-center gap-3 text-left rounded px-1 py-1 hover:bg-muted/40">
@@ -91,7 +91,7 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
           </div>
         </Section>
 
-        <Section className="lg:col-span-2" title="What is on record for the indicators" subtitle="Readiness of the definitions themselves, before any result." right={<ClassChip kind="institutional" />}>
+        <Section className="lg:col-span-2" title="What is on record for the indicators" explanation="Readiness of the definitions themselves, before any result. With no structured target on record, attainment, On/Below Target and target-based scoring stay disabled for institutional indicators." right={<ClassChip kind="institutional" />}>
           <div className="space-y-2.5">
             {([
               ['Wording recorded', ready.withWording, '#10B981'], ['Marked measurable', ready.measurableYes, '#14B8A6'], ['Structured target recorded', ready.structuredTarget, '#3B82F6'],
@@ -100,19 +100,18 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
               <div key={label}><div className="flex justify-between text-xs"><span className="text-foreground">{label}</span><span className="tabular-nums text-muted-foreground"><span className="font-semibold text-foreground">{n}</span> of {ready.total}</span></div><div className="mt-1"><HBar value={ready.total ? (n / ready.total) * 100 : null} color={color} height={6} /></div></div>
             ))}
           </div>
-          <p className="mt-3 text-[11px] text-muted-foreground">With no structured target on record, attainment, On/Below Target and target-based scoring stay disabled for institutional indicators.</p>
+          <p className="mt-3 text-xs font-medium text-muted-foreground">Institutional attainment unavailable without validated targets.</p>
         </Section>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {env.dataClass !== 'official' && <Section title={`Illustrative attainment (${targets.length} indicators)`} subtitle="A preview of attainment using targets invented for the demonstration. The marker is the illustrative target; the bar is the measured value." right={<BasisChip basis={BASIS.achievement} />}>
+        {env.dataClass !== 'official' && <Section title={`Illustrative attainment (${targets.length} indicators)`} explanation={`A preview using demonstration targets. The marker is the target; the bar is the measured value. Partially met: at least ${PARTIAL_SHARE_LABEL} of the way to the illustrative target. Hatched: no measured value this quarter.`} right={<BasisChip basis={BASIS.achievement} />}>
           <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/5 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">Not institutional. These targets do not exist in the plan and must not be quoted as performance.</div>
           {targets.length ? (
             <div className="space-y-1">
               <div className="mb-3" data-testid="attainment-mix">
                 <MixBar height={16} parts={attainmentParts} />
                 <div className="mt-2"><MixLegend parts={attainmentParts} /></div>
-                <p className="mt-1.5 text-[10px] text-muted-foreground">Partially met: the measured value is at least {PARTIAL_SHARE_LABEL} of the way to the illustrative target. Hatched: no measured value this quarter.</p>
               </div>
               {targets.map((r) => { const t = r.indicator.illustrativeTarget!; const a = illustrativeAchievement(r.indicator); const scale = Math.max(t.value, a?.value ?? 0) * 1.15 || 1; return (
                 <button key={r.indicator.id} type="button" onClick={() => set({ item: `ind:${r.indicator.id}` })} className="w-full grid grid-cols-[52px_1fr_92px] items-center gap-2.5 rounded px-1.5 py-1.5 text-left hover:bg-muted/40">
@@ -125,7 +124,7 @@ export default function KPIIntelligence({ view }: { view: HcView }) {
           ) : <EmptyNote>No illustrative target falls inside this view.</EmptyNote>}
         </Section>}
 
-        <Section title={`Redefined indicators (${redefined.length})`} subtitle="Results are shown by quarter; a change is stated only when both quarters were measured under the same version." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
+        <Section title={`Redefined indicators (${redefined.length})`} explanation="Results are shown by quarter; a change is stated only when both quarters were measured under the same version." right={<ClassChip kind="derived" from={['institutional', 'synthetic']} />}>
           {redefined.length ? (
             <div className="space-y-1">
               {redefined.map((r) => { const trend = indicatorTrend(periods, r.indicator.id); const d = trendDelta(trend.filter((t) => t.periodKey <= env.period.key)); const mx = Math.max(1, ...trend.map((t) => t.value ?? 0)); return (
