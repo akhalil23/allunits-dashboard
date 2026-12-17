@@ -12,11 +12,13 @@ import { Moon, Sun, LogIn, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import lauLogo from "@/assets/lau-logo-white.png";
+import { useSsoPilot, SsoPilotButton, SsoPilotConfirmation } from "@/components/auth/SsoPilot";
 
 export default function Login() {
   const { isAuthenticated } = useAuth();
   const { login } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const pilot = useSsoPilot(); // "off" unless the address carries the restricted pilot code
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -29,6 +31,8 @@ export default function Login() {
   const [contactMessage, setContactMessage] = useState("");
   const [contactSending, setContactSending] = useState(false);
 
+  if (isAuthenticated && pilot.state === "checking") return null;
+  if (isAuthenticated && pilot.state === "on") return <SsoPilotConfirmation />;
   if (isAuthenticated) return <Navigate to="/" replace />; // ProtectedRoute handles role-based redirect
 
   const handleSubmit = async (e: FormEvent) => {
@@ -166,6 +170,7 @@ export default function Login() {
               Need an account or forgot your password? <br /> Contact admin
             </button>
           </form>
+          {pilot.state === "on" && pilot.code && <SsoPilotButton code={pilot.code} />}
         </div>
 
         <p className="text-center text-xs text-muted-foreground mt-4">LAU Strategic Plan Dashboard</p>
