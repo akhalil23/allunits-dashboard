@@ -146,3 +146,9 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Move repetitive methodological captions and footnotes into accessible information controls across five Healthcare tabs; preserve figures, rules, provenance and Guide.
 - [x] Targeted regression: 64 tests passed, one dataset-dependent skip; protected-zone and preview compilation clean. Information controls verified by mouse and keyboard at desktop/mobile sizes. Preview only; no publication.
 - [ ] Full signed-in Healthcare review and dataset milestone: blocked by unavailable authorized session and local dataset; no access or data changes made.
+
+## Restricted SP Hub LAU SSO pilot (17–18 December 2026)
+- [x] Dedicated token, restricted entry, actual session identity and unchanged normal password login committed.
+- [ ] Targeted route/direct-request isolation checks, mandatory Healthcare release verification, exact exception pins and publication.
+- [ ] Backend activation held: provisioning guard must be reviewed, applied and verified before signup relaxation or first-time provisioning; no backend setting changes authorized now.
+- [ ] Elie's institutional sign-in test awaits his Reporting Studio result and explicit permission to proceed.

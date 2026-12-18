@@ -71,3 +71,22 @@ The Healthcare-focused home uses a white background, LAU-green heading and dashb
 Reporting Studio accent, and two prominent destination cards. Styles are scoped to the Healthcare Hub only;
 University workspaces, access, navigation, authentication and data delivery are unchanged. The Hub page's new
 checksum is pinned in the protected-zone check. Publication remains separately authorized.
+
+## Restricted LAU SAML pilot (owner approval, 17 December 2026; continuation 18 December)
+
+The owner authorizes a frontend-only exception for the dedicated SP Hub SSO entry and publication after targeted
+checks and the existing Healthcare delivery release gate. Four exact files are pinned in verify-protected.sh:
+src/pages/Login.tsx, src/components/auth/SsoPilot.tsx, src/lib/sso-pilot.ts and src/test/sso-pilot.test.ts.
+The entry reuses the registered LAU provider and opens only for the separate SP Hub temporary token (fingerprint
+only in application code), until 15 January 2027. The confirmation reads the signed-in identity, never a fixed email.
+This presentation gate grants no access. Password authentication, roles, accounts, data and all backend settings
+remain unchanged. No provisioning guard is applied and no signup setting is relaxed. A separately reviewed
+provisioning guard must be applied and verified before global signup relaxation or first-time SSO provisioning.
+Elie's test stays on hold pending his Reporting Studio authentication result and the owner's authorization.
+Credential safeguards, Phase 2 copies, the January checkpoint and the immutable freeze record remain untouched.
+
+The unapplied Studio-derived guard is staged at security/phase1/candidate-sign-in/database/sp_hub_sso_guard.sql.
+It uses the registered SP Hub provider, a private expiring allowlist and single-use five-minute tickets; it grants
+no roles. Administrator ticket adapters are not complete: all three live createUser branches and their credential
+copy must issue and clean tickets before require_admin_ticket is enabled and before any signup relaxation.
+Its compatibility with real first-time SAML provisioning remains a backend activation gate, not a publication claim.

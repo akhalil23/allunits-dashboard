@@ -29,7 +29,13 @@ OUTSIDE=$(printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Ev "$OPEN")
 #  - platform-generated preview sign-in helper rewritten by the platform on 8 Dec 2026 (one line, commit 138ae98);
 #    same record; accepted by the owner on 8 Dec 2026 (16:46 UTC).
 #    Rewritten again by the platform on 13 Dec 2026 (commit 852dbba); accepted by the owner on 13 Dec 2026 (10:20 UTC).
-EXCEPTIONS="src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
+#  - owner approval of 17 Dec 2026, continued 18 Dec: restricted frontend SAML pilot; no backend changes.
+EXCEPTIONS="security/phase1/candidate-sign-in/database/sp_hub_sso_guard.sql 6b2bbc50061d8275b6d4e220dea5482a09acd816a1ba638178b864b1f651cec2
+src/components/auth/SsoPilot.tsx 1bf8d784a4a6822836b5865511a250de331be1dc1d68c96ca23de9811a9d2f35
+src/lib/sso-pilot.ts 5d283bc981f231458258ee262bf2f7d60f188785bc8a763054eecbe73f5bd44e
+src/pages/Login.tsx f5c64b8d3379420500d2fb423fe2e5d114f24ed986cc86900629887a93c7cdc6
+src/test/sso-pilot.test.ts 7d414d3882662b11af55a1acb87594a8f6ed0766a103c5805e116692a4e04483
+src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
 drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f
 drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
 drizzle/migrations/meta/_journal.json 607bba5c2deb0f19c5424274dbac7fc56a8f546b805aaec70772363e52341320
@@ -66,7 +72,7 @@ EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized excepti
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
 release/HEALTHCARE-INTEGRATION.md 44ecfe2c675a445dd8fa2f2be3306acf90b61e841b06443eb546a4806a012759
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
-release/SP-HUB-HOME.md 0328fa2b0383ae15d87824199087f20d241ecb398b528248a8ad3bd13767480f
+release/SP-HUB-HOME.md 89249065d8ed308f765d240b4088b13887d4bc88de91a73957eb3e311d08a302
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
 RELEASE_BAD=""
 REL_FILES=$( { git ls-files -- release; git ls-files --others --exclude-standard -- release; } | sort -u | grep -v '^$')
