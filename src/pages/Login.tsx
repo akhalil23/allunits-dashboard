@@ -12,7 +12,7 @@ import { Moon, Sun, LogIn, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import lauLogo from "@/assets/lau-logo-white.png";
-import { useSsoPilot, SsoPilotButton, SsoPilotConfirmation } from "@/components/auth/SsoPilot";
+import { useSsoPilot, SsoPilotButton, SsoPilotConfirmation, SsoReturnNotice } from "@/components/auth/SsoPilot";
 
 export default function Login() {
   const { isAuthenticated } = useAuth();
@@ -171,6 +171,7 @@ export default function Login() {
             </button>
           </form>
           {pilot.state === "on" && pilot.code && <SsoPilotButton code={pilot.code} />}
+          {pilot.state === "off" && <SsoReturnNotice />}
         </div>
 
         <p className="text-center text-xs text-muted-foreground mt-4">LAU Strategic Plan Dashboard</p>

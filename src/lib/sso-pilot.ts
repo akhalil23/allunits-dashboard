@@ -24,3 +24,36 @@ export async function isSsoPilotCode(code: string | null | undefined, now: Date 
 export function ssoPilotReturnUrl(origin: string, code: string): string {
   return `${origin}/login?${SSO_PILOT_PARAM}=${code}`;
 }
+
+const REMEMBER_KEY = 'sp-hub-sso-pilot';
+
+/** Kept for this browser tab only: a refused sign-in returns without the pilot code, and the entry must still be shown. */
+export function rememberSsoPilotCode(code: string): void {
+  try { window.sessionStorage.setItem(REMEMBER_KEY, code); } catch { /* storage unavailable: the plain notice is shown instead */ }
+}
+
+/** The remembered value is only a candidate; it is still checked by isSsoPilotCode before anything is shown. */
+export function recallSsoPilotCode(): string | null {
+  try { return window.sessionStorage.getItem(REMEMBER_KEY); } catch { return null; }
+}
+
+/**
+ * Why a sign-in returned without completing, in fixed wording. Text carried in the address is never printed as it
+ * arrives; only a reference made of letters, digits and underscores is shown for an unknown cause.
+ */
+export function describeAuthReturn(search: string, hash: string): string | null {
+  const q = new URLSearchParams(search.replace(/^\?/, ''));
+  const h = new URLSearchParams(hash.replace(/^#/, ''));
+  const get = (key: string) => h.get(key) || q.get(key);
+  const error = get('error');
+  const code = get('error_code');
+  if (!error && !code) return null;
+  if (code === 'signup_disabled') {
+    return 'LAU confirmed your identity, but this account has no SP Hub account yet and new accounts are not open at the moment. No account was created.';
+  }
+  if (/database error saving new user/i.test(get('error_description') || '')) {
+    return 'LAU confirmed your identity, but this account is not authorized for the restricted pilot. No account was created.';
+  }
+  const reference = (code || error || '').replace(/[^a-z0-9_]/gi, '').slice(0, 40);
+  return `The sign-in was not completed${reference ? ` (reference: ${reference})` : ''}. No access was granted.`;
+}

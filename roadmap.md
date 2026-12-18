@@ -153,3 +153,6 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Account-creation guard and allowlist applied and verified 18 Dec 2026 (migration 0008, ticket-aware administrator creation; evidence in Files `sp-hub-2.0/saml-2026-12-17/guard`). Sign-up still switched off.
 - [ ] Owner: create one test account in the Admin panel to confirm live administrator creation, then switch Disable sign-up OFF.
 - [ ] Elie's first institutional sign-in after the owner switches sign-up OFF; he lands with no permissions (none are to be granted here).
+- [x] 18 Dec: first LAU IT test returned to the obsolete address with `signup_disabled`; return handling on /login and pilot sign-out corrected (17 pilot tests, preview browser check).
+- [ ] Owner: set the sign-in Site URL to `https://sp-dashboard.lau-ih.com/login` (More → Users → Settings → Advanced).
+- [ ] After live administrator creation is confirmed and sign-up is switched on: two live rejection tests (unauthorized address; password registration with the allowlisted address), then GO for the second test.

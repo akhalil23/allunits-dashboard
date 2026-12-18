@@ -106,3 +106,15 @@ Verification: supabase/tests/credentials/sso_guard.sh (real isolated sign-in ser
 private tables, 110 unchanged accounts, password sign-in, refused public registration and the LAU handshake.
 Not run: the full regression (supabase/tests/run-all.sh) and a live administrator account creation.
 Rollback: switch sign-up off first, then drop the trigger; the function tolerates the tables being absent.
+
+### Return address and pilot sign-out correction (owner instruction, 18 December 2026, after the first LAU IT test)
+
+The first institutional test passed LAU authentication and came back to the obsolete address `gsr-dashboard.lau`
+with `signup_disabled`: the sign-in service's Site URL still held the old address (errors return there, not to the
+address the sign-in started from) and sign-up was switched off. Frontend-only correction in the four pilot files
+(src/pages/Login.tsx, src/components/auth/SsoPilot.tsx, src/lib/sso-pilot.ts, src/test/sso-pilot.test.ts): a sign-in
+that returns without completing is explained on /login in fixed wording (address text is never printed), the pilot
+entry is restored for the tab that started it (the remembered code is re-checked), and the pilot sign-out shows
+progress, reports a failure while staying signed in, and states that the LAU session is not ended by it.
+The Site URL is changed by the owner to https://sp-dashboard.lau-ih.com/login in the sign-in settings. No backend,
+guard, allowlist, account or permission change. Native SAML single logout is not attempted (awaiting LAU IT).

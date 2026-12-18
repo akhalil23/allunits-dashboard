@@ -3,17 +3,21 @@ import { createElement, act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { createHash } from 'node:crypto';
-import { isSsoPilotCode, ssoPilotReturnUrl, SSO_PILOT_CODE_SHA256, SSO_PILOT_ENDS_AT } from '@/lib/sso-pilot';
+import {
+  describeAuthReturn, isSsoPilotCode, recallSsoPilotCode, rememberSsoPilotCode, ssoPilotReturnUrl,
+  SSO_PILOT_CODE_SHA256, SSO_PILOT_ENDS_AT,
+} from '@/lib/sso-pilot';
 import { SsoPilotConfirmation } from '@/components/auth/SsoPilot';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 
 const mocks = vi.hoisted(() => ({
   auth: { user: { email: 'synthetic.pilot@lau.edu.lb', app_metadata: { provider: 'sso:synthetic-provider' } }, isAuthenticated: true, isLoading: false, logout: vi.fn() },
   role: { data: null, isLoading: false, isError: false },
+  signOut: vi.fn(),
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => mocks.auth }));
 vi.mock('@/hooks/use-user-role', () => ({ useUserRole: () => mocks.role }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {} } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { signOut: mocks.signOut } } }));
 let root: Root | undefined;
 let container: HTMLDivElement;
 function render(element: ReturnType<typeof createElement>) {
@@ -22,7 +26,7 @@ function render(element: ReturnType<typeof createElement>) {
   root = createRoot(container);
   act(() => root!.render(element));
 }
-afterEach(() => { if (root) act(() => root!.unmount()); container?.remove(); root = undefined; });
+afterEach(() => { if (root) act(() => root!.unmount()); container?.remove(); root = undefined; vi.clearAllMocks(); });
 
 const before = new Date('2026-12-18T00:00:00Z');
 
@@ -66,5 +70,54 @@ describe('Permissionless SSO identity', () => {
       createElement(ProtectedRoute, null, createElement('div', null, 'Protected data sentinel'))));
     expect(container.textContent).toContain('Access not configured');
     expect(container.textContent).not.toContain('Protected data sentinel');
+  });
+});
+
+describe('Institutional sign-in that returns without completing', () => {
+  const refused = '?error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed+for+this+instance';
+
+  it('explains a refused first-time account in fixed wording', () => {
+    expect(describeAuthReturn(refused, '')).toContain('No account was created');
+    expect(describeAuthReturn('', '#' + refused.slice(1))).toContain('new accounts are not open');
+    expect(describeAuthReturn('?error=server_error&error_description=Database+error+saving+new+user', '')).toContain('not authorized for the restricted pilot');
+  });
+
+  it('says nothing on a normal visit and never prints text carried in the address', () => {
+    expect(describeAuthReturn('', '')).toBeNull();
+    expect(describeAuthReturn('?sso=abc', '')).toBeNull();
+    const text = describeAuthReturn('?error=x&error_code=<b>call 123</b>&error_description=Call+this+number', '');
+    expect(text).toBe('The sign-in was not completed (reference: bcall123b). No access was granted.');
+  });
+
+  it('keeps the pilot code for the tab that started the sign-in', () => {
+    rememberSsoPilotCode('f'.repeat(32));
+    expect(recallSsoPilotCode()).toBe('f'.repeat(32));
+  });
+});
+
+describe('Pilot sign-out', () => {
+  const press = async () => {
+    render(createElement(MemoryRouter, null, createElement(SsoPilotConfirmation)));
+    await act(async () => { container.querySelector<HTMLButtonElement>('[data-testid="sso-pilot-sign-out"]')!.click(); });
+  };
+
+  it('ends the application session and never claims to end the LAU session', async () => {
+    mocks.signOut.mockResolvedValue({ error: null });
+    await press();
+    expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[data-testid="sso-pilot-sign-out-error"]')).toBeNull();
+    expect(container.textContent).toContain('does not end your LAU sign-in session');
+  });
+
+  it.each([
+    ['a refused request', () => mocks.signOut.mockResolvedValue({ error: new Error('network') })],
+    ['a thrown failure', () => mocks.signOut.mockRejectedValue(new Error('offline'))],
+  ])('stays signed in and says so after %s', async (_name, arrange) => {
+    arrange();
+    await press();
+    expect(mocks.auth.logout).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="sso-pilot-sign-out-error"]')?.textContent).toContain('still signed in');
+    expect(container.querySelector<HTMLButtonElement>('[data-testid="sso-pilot-sign-out"]')!.disabled).toBe(false);
   });
 });

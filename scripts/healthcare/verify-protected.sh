@@ -42,10 +42,10 @@ supabase/tests/credentials/sso_guard.sh f29e198c464a72663364d8e4cc417b0ac2f296dc
 supabase/tests/credentials/sso_guard_rules.sql c263594df19fc6dc7e0867fe555fe97c20974fc82862ce7a4db564fb55532c55
 supabase/tests/credentials/sso_guard_test.ts bda37ef0a369260a3f9de2611c5851a917b437033cd5219c7746bc5d1d767a3b
 security/phase1/candidate-sign-in/database/sp_hub_sso_guard.sql f88c51bfb3159a84c73b4d1f3b4fff84dcde641e31662c2cb87a5b75a25d86c6
-src/components/auth/SsoPilot.tsx 1bf8d784a4a6822836b5865511a250de331be1dc1d68c96ca23de9811a9d2f35
-src/lib/sso-pilot.ts 5d283bc981f231458258ee262bf2f7d60f188785bc8a763054eecbe73f5bd44e
-src/pages/Login.tsx f5c64b8d3379420500d2fb423fe2e5d114f24ed986cc86900629887a93c7cdc6
-src/test/sso-pilot.test.ts 7d414d3882662b11af55a1acb87594a8f6ed0766a103c5805e116692a4e04483
+src/components/auth/SsoPilot.tsx bbbd9721f4b6659ddaba7b405d3c063593791a09f9fc16f233ec4cc863fdfa10
+src/lib/sso-pilot.ts 7a361b4197e6dba8e7df4e4d8135f5c46bd41eff0efa543931a132258a4be013
+src/pages/Login.tsx cd68b48a8bb2c5b34fb33208031c6cecffbd228d4f4c04077b4b4bd7c6707f34
+src/test/sso-pilot.test.ts d6501a2d29b457f39ff8a66be121b3118b377df704470ea7b2e95cbff8de7ba0
 src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
 drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f
 drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
@@ -83,7 +83,7 @@ EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized excepti
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
 release/HEALTHCARE-INTEGRATION.md 44ecfe2c675a445dd8fa2f2be3306acf90b61e841b06443eb546a4806a012759
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
-release/SP-HUB-HOME.md 816a13be919ac41d97fefc7a20eabde91935f9a85feea4d4c3434bd5a4a2e6e1
+release/SP-HUB-HOME.md b66aba2aaef025ea084d2bef659e4e1e2f9e1aaedc76b7d59a7df8e59c1115db
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
 RELEASE_BAD=""
 REL_FILES=$( { git ls-files -- release; git ls-files --others --exclude-standard -- release; } | sort -u | grep -v '^$')
