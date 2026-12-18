@@ -149,6 +149,6 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 
 ## Restricted SP Hub LAU SSO pilot (17–18 December 2026)
 - [x] Dedicated token, restricted entry, actual session identity and unchanged normal password login committed.
-- [ ] Targeted route/direct-request isolation checks, mandatory Healthcare release verification, exact exception pins and publication.
+- [x] Isolation checks, mandatory pre-publication verification (PASS on `038a036`, evidence in Files `sp-hub-2.0/saml-2026-12-17/prepublication`) and publication requested 18 Dec 2026.
 - [ ] Backend activation held: provisioning guard must be reviewed, applied and verified before signup relaxation or first-time provisioning; no backend setting changes authorized now.
 - [ ] Elie's institutional sign-in test awaits his Reporting Studio result and explicit permission to proceed.
