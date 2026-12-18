@@ -30,7 +30,18 @@ OUTSIDE=$(printf '%s\n' "$CHANGED" | grep -v '^$' | grep -Ev "$OPEN")
 #    same record; accepted by the owner on 8 Dec 2026 (16:46 UTC).
 #    Rewritten again by the platform on 13 Dec 2026 (commit 852dbba); accepted by the owner on 13 Dec 2026 (10:20 UTC).
 #  - owner approval of 17 Dec 2026, continued 18 Dec: restricted frontend SAML pilot; no backend changes.
-EXCEPTIONS="security/phase1/candidate-sign-in/database/sp_hub_sso_guard.sql 6b2bbc50061d8275b6d4e220dea5482a09acd816a1ba638178b864b1f651cec2
+#  - owner authorization of 18 Dec 2026 (09:45 UTC): account-creation guard applied (migration 0008, ticket-aware
+#    admin-reset-password in the live, credential and regenerated cut-over copies, its isolated test); same record.
+EXCEPTIONS="drizzle/migrations/0008_sp_hub_sso_account_creation_guard.sql f88c51bfb3159a84c73b4d1f3b4fff84dcde641e31662c2cb87a5b75a25d86c6
+drizzle/migrations/meta/0008_snapshot.json 3602e9af48cfe1816ebbaae244c8313082056ed3e993c8d2d8e6c322ef8fb969
+security/phase1/candidate-credentials/supabase/functions/admin-reset-password/index.ts 52109b40e4f1280415c29a3f750a159158e771c40c90d07bcb58bb4024c26769
+security/phase2/cutover/BASE_SHA256.txt aa3a58d3dc2c72fe2b7bdcc2d1e2bf5b0599e331f959760ed8fa2e4d1f0ef0d3
+security/phase2/cutover/supabase/functions/admin-reset-password/index.ts 87e6edb0aa7c6682fd3050f7a49f50f303180d65bc0266a3a0ddb14515b6b81f
+supabase/functions/admin-reset-password/index.ts ae05382f4c0f5566fc2f5075c9888d5069c2916d260183be0086acfda143a8b7
+supabase/tests/credentials/sso_guard.sh f29e198c464a72663364d8e4cc417b0ac2f296dcc377396eaebc7a0d61731d76
+supabase/tests/credentials/sso_guard_rules.sql c263594df19fc6dc7e0867fe555fe97c20974fc82862ce7a4db564fb55532c55
+supabase/tests/credentials/sso_guard_test.ts bda37ef0a369260a3f9de2611c5851a917b437033cd5219c7746bc5d1d767a3b
+security/phase1/candidate-sign-in/database/sp_hub_sso_guard.sql f88c51bfb3159a84c73b4d1f3b4fff84dcde641e31662c2cb87a5b75a25d86c6
 src/components/auth/SsoPilot.tsx 1bf8d784a4a6822836b5865511a250de331be1dc1d68c96ca23de9811a9d2f35
 src/lib/sso-pilot.ts 5d283bc981f231458258ee262bf2f7d60f188785bc8a763054eecbe73f5bd44e
 src/pages/Login.tsx f5c64b8d3379420500d2fb423fe2e5d114f24ed986cc86900629887a93c7cdc6
@@ -38,8 +49,8 @@ src/test/sso-pilot.test.ts 7d414d3882662b11af55a1acb87594a8f6ed0766a103c5805e116
 src/pages/HealthcareAnalysisReport.tsx f1dc5d3b57762dd1faa1a005c5d0a4ca6cf1efc57749057ff8e56b43f89e6fa4
 drizzle/migrations/0004_healthcare_v3_secure_dataset_delivery.sql b94464a626f0cf20c121b468058ad0a2732ad8927168dcea7f41e7e1455e938f
 drizzle/migrations/meta/0004_snapshot.json 59907559634afa1a310472954f0f5f4f810d196846163c0d4472a3b85853c47a
-drizzle/migrations/meta/_journal.json 607bba5c2deb0f19c5424274dbac7fc56a8f546b805aaec70772363e52341320
-src/integrations/supabase/types.ts 8f7de4cc2dcd0d983a408118071fddb2098bd005449b11ae0022941d00e6da6e
+drizzle/migrations/meta/_journal.json 5b8430c89acf1c55daa98eb237aa0a61cc3f8029604bbc5264846ab8b357a15c
+src/integrations/supabase/types.ts 31710149b538f864f4d74eabc6c7a7247a650add4879b801393dc38291f75242
 src/lib/route-access.ts 63423f13d8cb3446410748139c3b72138625797429e0eb2bce3619095bc95694
 src/App.tsx c89854df12ffb4b290f7fb0c5c925808b9454ca7839a4a68b327cce50c36fdb3
 src/pages/AdminPanel.tsx ebcb09fa8b828b361de41ad2ee5f5fdaf3eae0efa2376fd24d4e93c393b5d658
@@ -72,7 +83,7 @@ EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized excepti
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
 release/HEALTHCARE-INTEGRATION.md 44ecfe2c675a445dd8fa2f2be3306acf90b61e841b06443eb546a4806a012759
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
-release/SP-HUB-HOME.md 89249065d8ed308f765d240b4088b13887d4bc88de91a73957eb3e311d08a302
+release/SP-HUB-HOME.md 816a13be919ac41d97fefc7a20eabde91935f9a85feea4d4c3434bd5a4a2e6e1
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
 RELEASE_BAD=""
 REL_FILES=$( { git ls-files -- release; git ls-files --others --exclude-standard -- release; } | sort -u | grep -v '^$')

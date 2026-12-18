@@ -14,6 +14,24 @@ function generatePassword(length = 16): string {
   return Array.from(array, (b) => chars[b % chars.length]).join('');
 }
 
+// Account-creation guard (restricted LAU sign-in pilot): the database refuses a new account unless this
+// verified administrator action left a one-time ticket for it. Where the guard is not installed, the
+// missing table is ignored; any other failure stops the creation.
+// deno-lint-ignore no-explicit-any
+async function issueProvisionTicket(client: any, email: string, actorId: string): Promise<void> {
+  const { error } = await client.from("sp_hub_provision_ticket").upsert(
+    { email: email.trim().toLowerCase(), created_by: actorId, expires_at: new Date(Date.now() + 5 * 60_000).toISOString() },
+    { onConflict: "email" },
+  );
+  if (error && error.code !== "42P01" && error.code !== "PGRST205") {
+    throw new Error("Account creation could not be authorized");
+  }
+}
+// deno-lint-ignore no-explicit-any
+async function clearProvisionTicket(client: any, email: string): Promise<void> {
+  await client.from("sp_hub_provision_ticket").delete().eq("email", email.trim().toLowerCase());
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -144,11 +162,13 @@ Deno.serve(async (req) => {
       const authEmail = `${cleanUsername}@spdashboard.lau`;
       const userPassword = password || generatePassword();
 
+      await issueProvisionTicket(adminClient, authEmail, user.id);
       const { data: newUser, error: createError } = await adminClient.auth.admin.createUser({
         email: authEmail,
         password: userPassword,
         email_confirm: true,
       });
+      await clearProvisionTicket(adminClient, authEmail);
 
       if (createError) {
         return new Response(JSON.stringify({ error: createError.message }), {
@@ -235,11 +255,13 @@ Deno.serve(async (req) => {
       try {
         const { data: existingAdmin } = await adminClient.from("profiles").select("id").eq("username", "admin").maybeSingle();
         if (!existingAdmin) {
+          await issueProvisionTicket(adminClient, adminEmail, user.id);
           const { data: adminUser, error: adminCreateErr } = await adminClient.auth.admin.createUser({
             email: adminEmail,
             password: adminPassword,
             email_confirm: true,
           });
+          await clearProvisionTicket(adminClient, adminEmail);
           if (adminCreateErr) throw adminCreateErr;
 
           await adminClient.from("profiles").insert({
@@ -267,11 +289,13 @@ Deno.serve(async (req) => {
           const unitPassword = generatePassword();
           const unitEmail = `${unit.username}@spdashboard.lau`;
 
+          await issueProvisionTicket(adminClient, unitEmail, user.id);
           const { data: unitUser, error: unitCreateErr } = await adminClient.auth.admin.createUser({
             email: unitEmail,
             password: unitPassword,
             email_confirm: true,
           });
+          await clearProvisionTicket(adminClient, unitEmail);
           if (unitCreateErr) throw unitCreateErr;
 
           await adminClient.from("profiles").insert({

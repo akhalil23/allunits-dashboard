@@ -90,3 +90,19 @@ It uses the registered SP Hub provider, a private expiring allowlist and single-
 no roles. Administrator ticket adapters are not complete: all three live createUser branches and their credential
 copy must issue and clean tickets before require_admin_ticket is enabled and before any signup relaxation.
 Its compatibility with real first-time SAML provisioning remains a backend activation gate, not a publication claim.
+
+### Account-creation guard applied (owner authorization, 18 December 2026, 09:45 UTC)
+
+The owner authorized finalizing the pilot without waiting for the Reporting Studio result: deploy and verify the
+guard and allowlist, keep "Disable sign-up" ON throughout, and return a GO/NO-GO for him to switch it OFF.
+This supersedes the two paragraphs above where they say the guard is unapplied and the ticket adapters incomplete.
+Applied: migration 0008 (byte-identical to security/phase1/candidate-sign-in/database/sp_hub_sso_guard.sql) with
+require_admin_ticket on; allowlist of exactly elias.bouantoun@lau.edu.lb through provider
+7c6b5d00-3420-4ce8-929c-2bc22e860e46 until 15 January 2027. admin-reset-password (live, credential copy and the
+regenerated Phase 2 cut-over copy) issues and clears a single-use ticket around each of its three createUser calls
+and tolerates only a missing ticket table. No account was migrated, no role granted, no sign-in setting changed.
+Verification: supabase/tests/credentials/sso_guard.sh (real isolated sign-in service, sign-up switched ON) passed
+2 + 14 + 9 checks, evidence in Files sp-hub-2.0/saml-2026-12-17/guard; live read-only checks confirmed the trigger,
+private tables, 110 unchanged accounts, password sign-in, refused public registration and the LAU handshake.
+Not run: the full regression (supabase/tests/run-all.sh) and a live administrator account creation.
+Rollback: switch sign-up off first, then drop the trigger; the function tolerates the tables being absent.

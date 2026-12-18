@@ -1066,6 +1066,72 @@ export type Database = {
         }
         Relationships: []
       }
+      sp_hub_auth_guard_setting: {
+        Row: {
+          id: boolean
+          require_admin_ticket: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          require_admin_ticket?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          require_admin_ticket?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sp_hub_provision_ticket: {
+        Row: {
+          created_by: string
+          email: string
+          expires_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_by: string
+          email: string
+          expires_at?: string
+        }
+        Update: {
+          created_by?: string
+          email?: string
+          expires_at?: string
+        }
+        Relationships: []
+      }
+      sp_hub_sso_allowlist: {
+        Row: {
+          active: boolean
+          created_at: string
+          email: string
+          expires_at: string
+          note: string | null
+          sso_provider_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          email: string
+          expires_at?: string
+          note?: string | null
+          sso_provider_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          email?: string
+          expires_at?: string
+          note?: string | null
+          sso_provider_id?: string
+        }
+        Relationships: []
+      }
       strategic_snapshots: {
         Row: {
           academic_year: string

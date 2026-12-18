@@ -1,5 +1,5 @@
--- UNAPPLIED CANDIDATE ONLY. Do not apply until all administrator createUser paths issue tickets.
--- Apply/verify before signup relaxation; do not enable first-time SSO before owner authorization.
+-- Applied to the live backend on 18 December 2026 by owner authorization (release/SP-HUB-HOME.md); this file is the
+-- exact text applied. Verified first by supabase/tests/credentials/sso_guard.sh against a real isolated sign-in service.
 -- Existing account updates, passwords, sessions and roles are not changed by this INSERT-only guard.
 -- Account creation guard for the LAU SAML pilot.
 -- Verified against the running sign-in service (GoTrue v2.199.0 source): a first SAML sign-in inserts auth.users with
@@ -58,13 +58,11 @@ REVOKE ALL ON FUNCTION public.sp_hub_guard_account_creation() FROM PUBLIC, anon,
 CREATE TRIGGER sp_hub_guard_account_creation BEFORE INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.sp_hub_guard_account_creation();
 
-INSERT INTO public.sp_hub_auth_guard_setting (id, require_admin_ticket) VALUES (true, false);
+-- Every createUser path of admin-reset-password issues a ticket, so the requirement starts switched on.
+INSERT INTO public.sp_hub_auth_guard_setting (id, require_admin_ticket) VALUES (true, true);
 INSERT INTO public.sp_hub_sso_allowlist (email, sso_provider_id, note)
   VALUES ('elias.bouantoun@lau.edu.lb', '7c6b5d00-3420-4ce8-929c-2bc22e860e46', 'LAU IT SAML pilot');
 
--- Deployment prerequisites: add verified-actor ticket issuance/cleanup to every createUser branch of
--- the live admin-reset-password and the credential candidate, then test both overlays and Phase 2.
--- Only after those checks set require_admin_ticket=true, verify public/password/forged-provider
--- rejection with a real isolated auth service, and consider signup relaxation. Never grant a role here.
+-- The guard never grants a role: an allowlisted first sign-in creates a permissionless account.
 -- Revocation: deactivate the allowlist row; remove the frontend fingerprint to retire the entry.
--- Do not disable the guard while signup is relaxed; restore disable_signup=true before rollback.
+-- Do not disable the guard while sign-up is open; switch sign-up off again before any rollback.
