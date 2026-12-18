@@ -151,7 +151,8 @@ Open points to report: per-unit reports cannot be stored today (existing databas
 - [x] Dedicated token, restricted entry, actual session identity and unchanged normal password login committed.
 - [x] Isolation checks, mandatory pre-publication verification (PASS on `038a036`, evidence in Files `sp-hub-2.0/saml-2026-12-17/prepublication`) and publication requested 18 Dec 2026.
 - [x] Account-creation guard and allowlist applied and verified 18 Dec 2026 (migration 0008, ticket-aware administrator creation; evidence in Files `sp-hub-2.0/saml-2026-12-17/guard`). Sign-up still switched off.
-- [ ] Owner: create one test account in the Admin panel to confirm live administrator creation, then switch Disable sign-up OFF.
+- [x] Owner confirmed live Admin panel test account creation and deletion both succeeded (18 Dec, 12:29 UTC).
+- [ ] Owner: switch Disable sign-up OFF only after the corrected Site URL is confirmed; then run the live rejection checks before Elie's next test.
 - [ ] Elie's first institutional sign-in after the owner switches sign-up OFF; he lands with no permissions (none are to be granted here).
 - [x] 18 Dec: first LAU IT test returned to the obsolete address with `signup_disabled`; return handling on /login and pilot sign-out corrected (17 pilot tests, preview browser check). Mandatory release verification PASS on `6106616`: 255 tests passed, 1 skipped; 1,675 figures unchanged; access 33/33; compatibility 11/11; browser 15/15; published files clean. Publication requested; live deployment not yet confirmed.
 - [ ] Owner: set the sign-in Site URL to `https://sp-dashboard.lau-ih.com/login` (More → Users → Settings → Advanced).
