@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createElement, act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
@@ -14,10 +14,11 @@ const mocks = vi.hoisted(() => ({
   auth: { user: { email: 'synthetic.pilot@lau.edu.lb', app_metadata: { provider: 'sso:synthetic-provider' } }, isAuthenticated: true, isLoading: false, logout: vi.fn() },
   role: { data: null, isLoading: false, isError: false },
   signOut: vi.fn(),
+  getSession: vi.fn(),
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => mocks.auth }));
 vi.mock('@/hooks/use-user-role', () => ({ useUserRole: () => mocks.role }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { signOut: mocks.signOut } } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { signOut: mocks.signOut, getSession: mocks.getSession } } }));
 let root: Root | undefined;
 let container: HTMLDivElement;
 function render(element: ReturnType<typeof createElement>) {
@@ -101,13 +102,47 @@ describe('Pilot sign-out', () => {
     await act(async () => { container.querySelector<HTMLButtonElement>('[data-testid="sso-pilot-sign-out"]')!.click(); });
   };
 
-  it('ends the application session and never claims to end the LAU session', async () => {
+  const assign = vi.fn();
+  const realLocation = window.location;
+  beforeEach(() => {
+    assign.mockReset();
+    Object.defineProperty(window, 'location', { configurable: true, value: { origin: realLocation.origin, href: realLocation.href, search: '', hash: '', assign } });
+    mocks.auth.user.app_metadata.provider = 'sso:synthetic-provider';
+  });
+  afterEach(() => { Object.defineProperty(window, 'location', { configurable: true, value: realLocation }); });
+
+  it('sends an institutional user to the LAU logout page only after the session is confirmed cleared', async () => {
     mocks.signOut.mockResolvedValue({ error: null });
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
     await press();
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
     expect(mocks.auth.logout).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith('https://iam.lau.edu.lb/pkmslogout?filename=logout_planning.html');
     expect(container.querySelector('[data-testid="sso-pilot-sign-out-error"]')).toBeNull();
-    expect(container.textContent).toContain('does not end your LAU sign-in session');
+  });
+
+  it.each([
+    ['a session still held', () => mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'x' } }, error: null })],
+    ['a failed session read', () => mocks.getSession.mockResolvedValue({ data: { session: null }, error: new Error('storage') })],
+    ['a thrown session read', () => mocks.getSession.mockRejectedValue(new Error('storage'))],
+  ])('does not redirect when clearance cannot be confirmed: %s', async (_name, arrange) => {
+    mocks.signOut.mockResolvedValue({ error: null });
+    arrange();
+    await press();
+    expect(assign).not.toHaveBeenCalled();
+    expect(mocks.auth.logout).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="sso-pilot-sign-out-error"]')?.textContent).toContain('could not confirm');
+    expect(container.querySelector<HTMLButtonElement>('[data-testid="sso-pilot-sign-out"]')!.disabled).toBe(false);
+  });
+
+  it('keeps a password account on the SP Hub: no LAU redirect', async () => {
+    mocks.auth.user.app_metadata.provider = 'email';
+    mocks.signOut.mockResolvedValue({ error: null });
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    await press();
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(1);
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -117,6 +152,8 @@ describe('Pilot sign-out', () => {
     arrange();
     await press();
     expect(mocks.auth.logout).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+    expect(mocks.getSession).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="sso-pilot-sign-out-error"]')?.textContent).toContain('still signed in');
     expect(container.querySelector<HTMLButtonElement>('[data-testid="sso-pilot-sign-out"]')!.disabled).toBe(false);
   });

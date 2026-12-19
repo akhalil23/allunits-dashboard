@@ -7,7 +7,7 @@ import { useUserRole } from '@/hooks/use-user-role';
 import { Button } from '@/components/ui/button';
 import {
   describeAuthReturn, isSsoPilotCode, recallSsoPilotCode, rememberSsoPilotCode, ssoPilotReturnUrl,
-  SSO_PILOT_DOMAIN, SSO_PILOT_PARAM,
+  LAU_LOGOUT_URL, SSO_PILOT_DOMAIN, SSO_PILOT_PARAM,
 } from '@/lib/sso-pilot';
 
 export type SsoPilotState = 'off' | 'checking' | 'on';
@@ -99,11 +99,18 @@ export function SsoPilotConfirmation() {
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const provider = (user?.app_metadata?.provider as string | undefined) ?? 'unknown';
 
-  // Ends the SP Hub session only. The LAU identity provider keeps its own session; nothing here ends it.
+  const viaLau = provider.startsWith('sso:');
+
+  // Ends the SP Hub session, confirms this device holds none, and only then hands an institutional user to LAU's logout page.
   const signOut = async () => {
     setSigningOut(true);
     setSignOutError(null);
     signedOutHere = true;
+    const stay = (message: string) => {
+      signedOutHere = false;
+      setSigningOut(false);
+      setSignOutError(message);
+    };
     let failed = false;
     try {
       const { error } = await supabase.auth.signOut();
@@ -112,14 +119,23 @@ export function SsoPilotConfirmation() {
       failed = true;
     }
     if (failed) {
-      signedOutHere = false;
-      setSigningOut(false);
-      setSignOutError('Sign-out could not be completed, so you are still signed in on this device. Check your connection and try again.');
+      stay('Sign-out could not be completed, so you are still signed in on this device. Check your connection and try again.');
+      return;
+    }
+    let cleared = false;
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      cleared = !error && !data?.session;
+    } catch {
+      cleared = false;
+    }
+    if (!cleared) {
+      stay('The SP Hub could not confirm that your session on this device was cleared, so you were not sent to the LAU logout page. Try again.');
       return;
     }
     await logout(); // the application's own sign-out: clears its session state
+    if (viaLau) window.location.assign(LAU_LOGOUT_URL);
   };
-  const viaLau = provider.startsWith('sso:');
   const access = isLoading
     ? 'Checking…'
     : isError
@@ -163,7 +179,9 @@ export function SsoPilotConfirmation() {
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Signs you out of the SP Hub on this device. It does not end your LAU sign-in session, which is managed by LAU.
+            {viaLau
+              ? 'Signs you out of the SP Hub on this device, then takes you to the LAU logout page to end your LAU sign-in session.'
+              : 'Signs you out of the SP Hub on this device.'}
           </p>
         </div>
       </div>

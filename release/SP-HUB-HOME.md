@@ -118,3 +118,12 @@ entry is restored for the tab that started it (the remembered code is re-checked
 progress, reports a failure while staying signed in, and states that the LAU session is not ended by it.
 The Site URL is changed by the owner to https://sp-dashboard.lau-ih.com/login in the sign-in settings. No backend,
 guard, allowlist, account or permission change. Native SAML single logout is not attempted (awaiting LAU IT).
+
+### Institutional logout redirect (owner instruction, 19 December 2026)
+
+Frontend-only change in src/components/auth/SsoPilot.tsx, src/lib/sso-pilot.ts and src/test/sso-pilot.test.ts: after the
+SP Hub sign-out succeeds on the server and the device is confirmed to hold no session, an account signed in through
+the LAU provider is sent to https://iam.lau.edu.lb/pkmslogout?filename=logout_planning.html (LAU's own logout page;
+nothing is passed to it). A failed sign-out, or a session that cannot be confirmed cleared, shows an error and does not
+redirect. A password account is never redirected. The sign-in service's Site URL and redirect allow-list were read on
+19 Dec and no longer hold `gsr-dashboard.lau`. No backend, guard, allowlist, account or permission change.

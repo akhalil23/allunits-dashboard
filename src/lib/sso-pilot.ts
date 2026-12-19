@@ -7,6 +7,9 @@ export const SSO_PILOT_CODE_SHA256 = '9c67c81971d547f084e6ffbedf91654c8dd2ef337e
 export const SSO_PILOT_ENDS_AT = '2027-01-15T00:00:00Z';
 export const SSO_PILOT_DOMAIN = 'lau.edu.lb';
 export const SSO_PILOT_PARAM = 'sso';
+// Owner decision of 19 Dec 2026: where an institutional pilot user is sent once the SP Hub session is confirmed ended.
+// LAU's own page ends the LAU session; the SP Hub passes it nothing.
+export const LAU_LOGOUT_URL = 'https://iam.lau.edu.lb/pkmslogout?filename=logout_planning.html';
 
 async function sha256Hex(text: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
