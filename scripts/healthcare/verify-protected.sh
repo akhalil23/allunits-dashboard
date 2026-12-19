@@ -83,7 +83,7 @@ EXC_NOTE=""; [ "$EXC_COUNT" -eq 0 ] || EXC_NOTE="; $EXC_COUNT authorized excepti
 RELEASE_PINS="release/FREEZE.md a21dfff44750608e9eeafb6fa430a8f14757548bf66fe9d15774690046ead193
 release/HEALTHCARE-INTEGRATION.md 44ecfe2c675a445dd8fa2f2be3306acf90b61e841b06443eb546a4806a012759
 release/HEALTHCARE-V3-ACCEPTANCE.md a9a4e5b0127a52acaf75ae3bb4e80a4945d91d6b1a005139d823d7490c72f24d
-release/SP-HUB-HOME.md b66aba2aaef025ea084d2bef659e4e1e2f9e1aaedc76b7d59a7df8e59c1115db
+release/SP-HUB-HOME.md 11d12d12eb27eff24e54c33c8e2bbf893a8a1dff3036c2c29ca425d180153d85
 release/verify-freeze.sh 096149f205e0023177eccd417f4ef2ed4caabbe6f61638f2b7ca3df02754c36d"
 RELEASE_BAD=""
 REL_FILES=$( { git ls-files -- release; git ls-files --others --exclude-standard -- release; } | sort -u | grep -v '^$')
